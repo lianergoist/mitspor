@@ -1740,7 +1740,16 @@ if ($route['visibility'] === 'public' && $liveEvent === null) {
         if (hasUsableTimeData) {
             var stats = calculateStats(currentIndex);
             if (stats) {
-                document.getElementById('stat-total-time').textContent = 'Tid: ' + formatDuration(stats.time);
+                // Står markøren før slutningen, vises hele turens tid også,
+                // så tiden frem til markøren ikke ligner turens samlede tid.
+                var tidTekst = 'Tid: ' + formatDuration(stats.time);
+                if (currentIndex < allPoints.length) {
+                    var helTur = calculateStats(allPoints.length);
+                    if (helTur && helTur.time > stats.time) {
+                        tidTekst += ' (af\u00A0' + formatDuration(helTur.time) + ')';
+                    }
+                }
+                document.getElementById('stat-total-time').textContent = tidTekst;
                 document.getElementById('stat-current-speed').textContent = 'Hastighed: ' + (stats.cur_speed * 3.6).toFixed(1) + '\u00A0km/t';
                 document.getElementById('stat-avg-speed').textContent = 'Gennemsnit: ' + (stats.avspeed * 3.6).toFixed(1) + '\u00A0km/t';
             }
