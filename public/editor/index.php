@@ -59,7 +59,7 @@ if ($initialRouteId === '' && $initialGroupId === '' && !$isNewRoute) {
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>GPX-editor</title>
 
-<script src="/assets/tema.js?v=2"></script>
+<script src="/assets/tema.js?v=3"></script>
 <link rel="stylesheet" href="../vendor/leaflet/leaflet.css" />
 <link rel="stylesheet" href="style.css?v=52" />
 </head>
@@ -94,7 +94,6 @@ if ($initialRouteId === '' && $initialGroupId === '' && !$isNewRoute) {
         <button type="button" role="menuitem" data-menu="thin">Udtynd punkter</button>
         <div class="editor-menu-sep" role="separator"></div>
         <button type="button" role="menuitem" data-menu="help">Hjælp</button>
-        <button type="button" role="menuitem" data-menu="tema" data-tema-skift>Mørkt tema</button>
         <a role="menuitem" id="menu-vejledning" href="/vejledning/">Vejledning</a>
         <button type="button" role="menuitem" data-menu="about">Om MitSpor</button>
       </div>
@@ -470,6 +469,6 @@ if ($initialRouteId === '' && $initialGroupId === '' && !$isNewRoute) {
 <script src="../assets/route-meta-dialog.js?v=3"></script>
 <script src="../assets/gpx-field-labels.js?v=4"></script>
 <script src="../assets/gpx-tools.js?v=3"></script>
-<script src="app.js?v=57"></script>
+<script src="app.js?v=58"></script>
 </body>
 </html>

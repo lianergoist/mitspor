@@ -425,6 +425,41 @@ a:focus-visible > .back-arrow { outline: 2px solid var(--primary); outline-offse
     color: var(--text-muted);
 }
 .tab-btn:hover { color: var(--text); background: var(--hover-tint); }
+/* Fanerne i Profil og konto (kontrolpanelet) ser ud som .tab-btn, men har
+   deres egen klasse, så kontrolpanelets fanekode ikke rammer dem. */
+.profil-fane {
+    flex: 1;
+    padding: 8px 6px;
+    border: none;
+    border-radius: calc(var(--radius) - 2px);
+    background: none;
+    cursor: pointer;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+.profil-fane:hover { color: var(--text); background: var(--hover-tint); }
+.profil-fane.active { color: #fff; background: var(--primary); }
+.profil-panel[hidden] { display: none; }
+/* .modal-dialog label stabler ellers tekst og felt lodret. */
+.modal-dialog .tema-valg label {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    font-size: 15px;
+    color: var(--text);
+    gap: 8px;
+    margin: 0;
+    padding: 6px 0;
+    font-weight: 400;
+    cursor: pointer;
+}
+.profil-note {
+    margin: 10px 0 0;
+    font-size: 13px;
+    color: var(--text-muted);
+}
 .tab-btn.active {
     color: #fff;
     background: var(--primary);
@@ -1210,6 +1245,12 @@ a:focus-visible > .back-arrow { outline: 2px solid var(--primary); outline-offse
 }
 .topbar-menu-list > form {
     margin: 0;
+}
+/* Streg over Hjælp, Vejledning og Om MitSpor. */
+.topbar-menu-sep {
+    height: 1px;
+    margin: 6px 4px;
+    background: var(--border);
 }
 .topbar-menu-list > button,
 .topbar-menu-list > a,

@@ -67,8 +67,8 @@ $liveEvents = live_events_for_dashboard($pdo, $userId);
     <meta name="robots" content="noindex, nofollow">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mit kontrolpanel</title>
-    <script src="/assets/tema.js?v=2"></script>
-    <link rel="stylesheet" href="assets/style.css?v=42">
+    <script src="/assets/tema.js?v=3"></script>
+    <link rel="stylesheet" href="assets/style.css?v=43">
     <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
     <link rel="stylesheet" href="assets/dashboard.css?v=34">
 </head>
@@ -90,7 +90,7 @@ $liveEvents = live_events_for_dashboard($pdo, $userId);
             ['form' => '/logout.php', 'label' => 'Log ud'],
             ['id' => 'btn-open-profile', 'label' => 'Profil og konto'],
             ['id' => 'btn-open-share-all', 'label' => 'Del alle mine ruter'],
-            ['id' => 'btn-open-dashboard-help', 'label' => 'Hjælp'],
+            ['id' => 'btn-open-dashboard-help', 'label' => 'Hjælp', 'hjaelp' => true],
         ]) ?>
     </div>
 </div>
@@ -133,7 +133,15 @@ $liveEvents = live_events_for_dashboard($pdo, $userId);
 
 <dialog id="profile-dialog" class="modal-dialog">
     <button type="button" id="profile-dialog-close" class="modal-close" aria-label="Luk">&times;</button>
-    <h2>Profil</h2>
+    <h2>Profil og konto</h2>
+    <?php /* Fanerne skiftes af assets/dashboard.js. */ ?>
+    <div class="tabs profil-faner" role="tablist">
+        <button type="button" class="profil-fane active" role="tab" id="profil-fane-profil" aria-selected="true" aria-controls="profil-panel-profil" data-profil-fane="profil">Profil</button>
+        <button type="button" class="profil-fane" role="tab" id="profil-fane-udseende" aria-selected="false" aria-controls="profil-panel-udseende" data-profil-fane="udseende" tabindex="-1">Udseende</button>
+        <button type="button" class="profil-fane" role="tab" id="profil-fane-konto" aria-selected="false" aria-controls="profil-panel-konto" data-profil-fane="konto" tabindex="-1">Konto</button>
+    </div>
+
+    <div class="profil-panel" id="profil-panel-profil" role="tabpanel" aria-labelledby="profil-fane-profil">
     <dl>
         <dt>Navn</dt>
         <dd>
@@ -149,15 +157,6 @@ $liveEvents = live_events_for_dashboard($pdo, $userId);
 
         <dt>Medlem siden</dt>
         <dd><?= htmlspecialchars($user['created_at'], ENT_QUOTES, 'UTF-8') ?></dd>
-
-        <dt>Ruter</dt>
-        <dd><?= count($routes) ?> / <?= (int) $user['route_quota'] ?></dd>
-
-        <dt>Billeder</dt>
-        <dd><?= $imageCount ?></dd>
-
-        <dt>Lagerplads</dt>
-        <dd><?= $storageText ?></dd>
     </dl>
 
     <div id="edit-name-panel" class="inline-edit-panel" hidden>
@@ -214,13 +213,37 @@ $liveEvents = live_events_for_dashboard($pdo, $userId);
         </div>
     </div>
 
-    <h2>Konto</h2>
+    </div>
+
+    <div class="profil-panel" id="profil-panel-udseende" role="tabpanel" aria-labelledby="profil-fane-udseende" hidden>
+        <?php /* Valget gemmes i browseren og styres af assets/tema.js (data-tema-valg). */ ?>
+        <fieldset class="tema-valg">
+            <legend>Tema</legend>
+            <label><input type="radio" name="tema-valg" value="auto" data-tema-valg checked> Automatisk</label>
+            <label><input type="radio" name="tema-valg" value="lys" data-tema-valg> Lyst</label>
+            <label><input type="radio" name="tema-valg" value="moerk" data-tema-valg> Mørkt</label>
+        </fieldset>
+        <p class="profil-note">Automatisk følger din telefon eller computer. Valget gælder på denne enhed.</p>
+    </div>
+
+    <div class="profil-panel" id="profil-panel-konto" role="tabpanel" aria-labelledby="profil-fane-konto" hidden>
+    <dl>
+        <dt>Ruter</dt>
+        <dd><?= count($routes) ?> / <?= (int) $user['route_quota'] ?></dd>
+
+        <dt>Billeder</dt>
+        <dd><?= $imageCount ?></dd>
+
+        <dt>Lagerplads</dt>
+        <dd><?= $storageText ?></dd>
+    </dl>
     <nav class="dialog-nav">
         <a href="/manage-images.php">Mine billeder</a>
         <a href="<?= dash_h(data_export_url()) ?>">Download alle mine data</a>
         <a href="/privatlivspolitik.php">Privatlivspolitik</a>
         <a href="delete-account.php" class="danger">Slet min konto</a>
     </nav>
+    </div>
 </dialog>
 
 <?php

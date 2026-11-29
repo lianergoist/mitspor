@@ -155,8 +155,8 @@ $imageUrl = static fn (array $img, bool $thumb): string =>
     <meta name="robots" content="noindex, nofollow">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mine billeder</title>
-    <script src="/assets/tema.js?v=2"></script>
-    <link rel="stylesheet" href="/assets/style.css?v=42">
+    <script src="/assets/tema.js?v=3"></script>
+    <link rel="stylesheet" href="/assets/style.css?v=43">
     <link rel="stylesheet" href="/assets/manage-images.css?v=3">
 </head>
 <body>
