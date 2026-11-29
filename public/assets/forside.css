@@ -6,8 +6,9 @@
    tekst), så intet har faste højder.
 ------------------------------------------------------------------ */
 
+/* Samme baggrund som de andre sider (style.css: body). */
 body.forside {
-    background: var(--bg);
+    background: var(--bg-deep);
 }
 
 #forside-topbar {

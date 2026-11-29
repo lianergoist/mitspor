@@ -48,6 +48,28 @@ function markerDefaultPreview(select, box) {
     openBtn.addEventListener('click', function () { dialog.showModal(); });
     closeBtn.addEventListener('click', function () { dialog.close(); });
 
+    // Fanerne Profil, Udseende og Konto (piletasterne flytter mellem dem).
+    var faner = Array.prototype.slice.call(dialog.querySelectorAll('[data-profil-fane]'));
+    function visFane(fane, fokus) {
+        faner.forEach(function (f) {
+            var valgt = f === fane;
+            f.classList.toggle('active', valgt);
+            f.setAttribute('aria-selected', valgt ? 'true' : 'false');
+            f.tabIndex = valgt ? 0 : -1;
+            document.getElementById(f.getAttribute('aria-controls')).hidden = !valgt;
+        });
+        if (fokus) fane.focus();
+    }
+    faner.forEach(function (f, i) {
+        f.addEventListener('click', function () { visFane(f, false); });
+        f.addEventListener('keydown', function (ev) {
+            var n = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
+            if (!n) return;
+            ev.preventDefault();
+            visFane(faner[(i + n + faner.length) % faner.length], true);
+        });
+    });
+
     // /dashboard.php?profil=1 (fx fra forsidens menu) åbner dialogen med det samme.
     // Parameteren fjernes igen, så en genindlæsning ikke åbner den en gang til.
     var params = new URLSearchParams(location.search);

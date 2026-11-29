@@ -208,8 +208,8 @@ function vejledning_start(string $slug, string $titel, string $beskrivelse): voi
     <meta property="og:image:alt" content="<?= vj_h($ogAlt) ?>">
     <meta name="twitter:card" content="summary_large_image">
     <script type="application/ld+json"><?= json_encode($jsonLd, $jsonFlag) ?></script>
-    <script src="/assets/tema.js?v=2"></script>
-    <link rel="stylesheet" href="/assets/style.css?v=42">
+    <script src="/assets/tema.js?v=3"></script>
+    <link rel="stylesheet" href="/assets/style.css?v=43">
     <link rel="stylesheet" href="/assets/vejledning.css?v=7">
 </head>
 <body>
@@ -218,13 +218,8 @@ function vejledning_start(string $slug, string $titel, string $beskrivelse): voi
     <?php if (show_app_back_link()): ?>
     <a href="/app-luk.php" class="app-tilbage"><span aria-hidden="true">‹</span>Appen</a>
     <?php else: ?>
-    <a href="/" class="brand brand-navn"><img class="brand-logo" src="/grafik/favicon.svg" alt="" width="28" height="28"><span class="brand-text">MitSpor</span></a>
+    <a href="/" class="brand" title="Til forsiden" aria-label="Til forsiden"><span class="back-arrow" aria-hidden="true">&larr;</span><span class="brand-name">MitSpor</span></a>
     <?php endif; ?>
-    <div class="topbar-actions">
-        <?php /* Vejledningen har ingen ☰-menu; temaskiftet klares af assets/tema.js (data-tema-skift). */ ?>
-        <button type="button" class="btn" data-tema-skift>Mørkt tema</button>
-        <a href="/vejledning/" class="btn">Vejledning</a>
-    </div>
 </header>
 
 <main class="container vejledning">

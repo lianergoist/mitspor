@@ -39,8 +39,8 @@ function video_duration_label(string $file): string
     <title>Videoer – MitSpor</title>
     <meta name="description" content="Korte videoer, der viser, hvordan du bruger MitSpor: find ruter, upload, editoren, grupper, del-link, live-tracking og appen.">
     <link rel="canonical" href="<?= APP_BASE_URL ?>/videoer.php">
-    <script src="/assets/tema.js?v=2"></script>
-    <link rel="stylesheet" href="/assets/style.css?v=42">
+    <script src="/assets/tema.js?v=3"></script>
+    <link rel="stylesheet" href="/assets/style.css?v=43">
     <link rel="stylesheet" href="/assets/videoer.css?v=2">
 </head>
 <body>

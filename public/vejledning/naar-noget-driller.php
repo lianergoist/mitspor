@@ -84,7 +84,13 @@ echo vj_overskrift('naar-noget-driller');
     den rigtige e-mailadresse, og prøv igen.</p>
 
     <h3 class="vj-spm">Jeg vil skifte e-mail, navn eller adgangskode</h3>
-    <p>Åbn dit kontrolpanel, tryk på menuen (☰), og vælg <strong>Profil og konto</strong>.</p>
+    <p>Åbn dit kontrolpanel, tryk på menuen (☰), og vælg <strong>Profil og konto</strong>. Navn, e-mail og
+    adgangskode står under fanen <strong>Profil</strong>.</p>
+
+    <h3 class="vj-spm">Siden er mørk, og jeg vil have den lys (eller omvendt)</h3>
+    <p>Som standard følger MitSpor din telefon eller computer. Under <strong>Profil og konto</strong> i kontrolpanelets
+    menu (☰) kan du på fanen <strong>Udseende</strong> vælge <strong>Lyst</strong> eller <strong>Mørkt</strong> i stedet
+    for <strong>Automatisk</strong>.</p>
 
     <h2>Deling</h2>
 
@@ -99,7 +105,7 @@ echo vj_overskrift('naar-noget-driller');
 
     <h2>Din konto og dine data</h2>
 
-    <p>Under <strong>Profil og konto</strong> i kontrolpanelets menu (☰) kan du:</p>
+    <p>Under <strong>Profil og konto</strong> i kontrolpanelets menu (☰) kan du på fanen <strong>Konto</strong>:</p>
     <ul>
         <li><strong>Download alle mine data:</strong> få alle dine ture, grupper, billeder og livesendinger i én samlet fil.
         Gør det gerne, før du sletter kontoen.</li>

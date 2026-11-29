@@ -15,9 +15,10 @@ require_once __DIR__ . '/csrf.php';
  */
 
 /**
- * @param array<int, array{id?: string, href?: string, form?: string, tema?: bool, label: string}> $items
- *        Sidens egne punkter øverst (fx Hjælp). "Mørkt tema", "Vejledning" og "Om MitSpor"
- *        kommer altid til sidst. Temapunktet håndteres af assets/tema.js.
+ * @param array<int, array{id?: string, href?: string, form?: string, hjaelp?: bool, label: string}> $items
+ *        Sidens egne punkter øverst. Et punkt med 'hjaelp' => true (sidens Hjælp) flyttes
+ *        ned under stregen, hvor "Vejledning" og "Om MitSpor" altid står til sidst.
+ *        Temaet vælges under Profil og konto i kontrolpanelet (assets/tema.js).
  * @param string $labelClass Klassen, der skjuler knapteksten på mobil
  *        (tb-label, eller btn-label på rutens side).
  */
@@ -25,9 +26,15 @@ function topbar_menu(array $items, string $labelClass = 'tb-label'): string
 {
     $h = static fn(string $v): string => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
 
-    $items[] = ['tema' => true, 'label' => 'Mørkt tema'];
-    $items[] = ['href' => '/vejledning/', 'label' => 'Vejledning'];
-    $items[] = ['id' => 'btn-open-about', 'label' => 'Om MitSpor'];
+    $top = array_values(array_filter($items, static fn(array $i): bool => empty($i['hjaelp'])));
+    $bund = array_values(array_filter($items, static fn(array $i): bool => !empty($i['hjaelp'])));
+    $bund[] = ['href' => '/vejledning/', 'label' => 'Vejledning'];
+    $bund[] = ['id' => 'btn-open-about', 'label' => 'Om MitSpor'];
+    $items = $top;
+    if ($top) {
+        $items[] = ['streg' => true];
+    }
+    array_push($items, ...$bund);
 
     $html = '<div class="topbar-menu" data-topbar-menu>'
         . '<button type="button" class="btn" title="Menu" aria-label="Menu" aria-haspopup="true" aria-expanded="false" aria-controls="topbar-menu-list">'
@@ -35,13 +42,12 @@ function topbar_menu(array $items, string $labelClass = 'tb-label'): string
         . '<span class="' . $h($labelClass) . '">Menu</span></button>'
         . '<div class="topbar-menu-list" id="topbar-menu-list" role="menu" hidden>';
     foreach ($items as $item) {
-        if (isset($item['form'])) {
+        if (!empty($item['streg'])) {
+            $html .= '<div class="topbar-menu-sep" role="separator"></div>';
+        } elseif (isset($item['form'])) {
             $html .= '<form method="post" action="' . $h($item['form']) . '">'
                 . '<input type="hidden" name="csrf_token" value="' . $h(csrf_token()) . '">'
                 . '<button type="submit" role="menuitem">' . $h($item['label']) . '</button></form>';
-        } elseif (!empty($item['tema'])) {
-            // Teksten skiftes til "Lyst tema" af assets/tema.js, når mørkt tema er valgt.
-            $html .= '<button type="button" role="menuitem" data-tema-skift>' . $h($item['label']) . '</button>';
         } elseif (isset($item['href'])) {
             $html .= '<a role="menuitem" href="' . $h($item['href']) . '">' . $h($item['label']) . '</a>';
         } else {

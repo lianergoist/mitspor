@@ -223,9 +223,9 @@ if ($hasValidShareToken) {
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content="<?= htmlspecialchars($ogImageUrl, ENT_QUOTES, 'UTF-8') ?>">
 
-    <script src="/assets/tema.js?v=2"></script>
+    <script src="/assets/tema.js?v=3"></script>
     <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-    <link rel="stylesheet" href="assets/style.css?v=42">
+    <link rel="stylesheet" href="assets/style.css?v=43">
     <link rel="stylesheet" href="assets/videoer.css?v=2">
     <style>
         html, body { height: 100%; margin: 0; }
@@ -476,7 +476,7 @@ if ($hasValidShareToken) {
             if ($canDownload) {
                 $menuItems[] = ['href' => gpx_download_url($route['public_id'], $hasValidShareToken ? $shareToken : ''), 'label' => 'Download GPX'];
             }
-            $menuItems[] = ['id' => 'btn-open-route-help', 'label' => 'Hjælp'];
+            $menuItems[] = ['id' => 'btn-open-route-help', 'label' => 'Hjælp', 'hjaelp' => true];
             ?>
             <?= topbar_menu($menuItems, 'btn-label') ?>
         </div>

@@ -17,8 +17,8 @@ header('X-Robots-Tag: noindex');
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
     <title>Tilbage til appen – MitSpor</title>
-    <script src="/assets/tema.js?v=2"></script>
-    <link rel="stylesheet" href="/assets/style.css?v=42">
+    <script src="/assets/tema.js?v=3"></script>
+    <link rel="stylesheet" href="/assets/style.css?v=43">
 </head>
 <body>
     <main class="container" style="text-align: center; padding-top: 48px;">
