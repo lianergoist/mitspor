@@ -103,8 +103,8 @@ echo vj_overskrift('datafelter');
     <h2>Hvornår skal jeg bruge hvad?</h2>
 
     <ul>
-        <li><strong>Andre skal bare ikke se din puls eller fart:</strong> Visning af datafelter er nok, hvis du ikke
-        tillader, at andre henter turen. Tillader du det, er dataene stadig i filen.</li>
+        <li><strong>Andre skal bare ikke se din puls eller fart på turens side:</strong> Visning af datafelter er nok.
+        Men dem, du deler turen med, kan hente filen, og dér er dataene stadig.</li>
         <li><strong>Ingen skal kunne se, hvornår du var der:</strong> Slet <strong>Tid</strong>. Tidspunkterne kan vise,
         hvornår du plejer at være hjemmefra.</li>
         <li><strong>Højden ser forkert ud:</strong> Slet den ikke. Vælg i stedet <strong>Rediger højdedata</strong> i
@@ -112,9 +112,9 @@ echo vj_overskrift('datafelter');
         mere præcist end telefonens.</li>
     </ul>
 
-    <?= vj_godt('Om andre må hente turen', '
-        <p>Om andre må hente turen som fil, vælger du i <strong>Rediger metadata</strong>. Se
-        <a href="/vejledning/del-turen.php">Del turen med vennerne</a>.</p>
+    <?= vj_godt('Dem, du deler turen med, kan hente den', '
+        <p>Alle, der har et link til turen, kan hente den som fil, med de datafelter, der ligger i den. Vil du ikke dele
+        fx puls eller tid, så slet dem først. Se <a href="/vejledning/del-turen.php">Del turen med vennerne</a>.</p>
     ') ?>
 <?php
 vejledning_slut('datafelter');
