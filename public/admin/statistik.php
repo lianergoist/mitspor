@@ -42,11 +42,8 @@ $nu = $pdo->query(
         (SELECT COUNT(*) FROM users WHERE status = 'active' AND last_active_at >= NOW() - INTERVAL 30 DAY) AS brugere_aktive_30,
         (SELECT COUNT(DISTINCT user_id) FROM routes WHERE status = 'active') AS brugere_med_ruter,
         (SELECT COUNT(*) FROM routes WHERE status = 'active') AS ruter,
-        (SELECT COUNT(*) FROM routes WHERE status = 'active' AND visibility = 'public') AS ruter_offentlige,
         (SELECT COALESCE(SUM(distance_meters), 0) FROM routes WHERE status = 'active') AS meter,
         (SELECT COUNT(*) FROM route_groups) AS grupper,
-        (SELECT COUNT(*) FROM route_comments WHERE status = 'visible') AS kommentarer,
-        (SELECT COUNT(*) FROM route_likes) AS likes,
         (SELECT COUNT(*) FROM user_images) AS billeder,
         (SELECT COUNT(*) FROM live_events) AS live_events,
         (SELECT COUNT(*) FROM api_tokens WHERE revoked_at IS NULL AND (expires_at IS NULL OR expires_at > NOW())) AS app_enheder,
@@ -63,12 +60,11 @@ $nyeStmt = $pdo->prepare(
     "SELECT
         (SELECT COUNT(*) FROM users WHERE created_at >= NOW() - INTERVAL :d1 DAY) AS brugere,
         (SELECT COUNT(*) FROM routes WHERE created_at >= NOW() - INTERVAL :d2 DAY) AS ruter,
-        (SELECT COUNT(*) FROM route_comments WHERE created_at >= NOW() - INTERVAL :d3 DAY) AS kommentarer,
-        (SELECT COUNT(*) FROM live_events WHERE created_at >= NOW() - INTERVAL :d4 DAY) AS live_events"
+        (SELECT COUNT(*) FROM live_events WHERE created_at >= NOW() - INTERVAL :d3 DAY) AS live_events"
 );
 $nye = [];
 foreach ($perioder as $navn => $dage) {
-    $nyeStmt->execute([':d1' => $dage, ':d2' => $dage, ':d3' => $dage, ':d4' => $dage]);
+    $nyeStmt->execute([':d1' => $dage, ':d2' => $dage, ':d3' => $dage]);
     $nye[$navn] = $nyeStmt->fetch();
 }
 
@@ -158,12 +154,9 @@ $topBrugere = $pdo->query(
         <td class="lille"><?= tal((int) $nu['brugere_bekraeftet']) ?> med bekræftet e-mail</td></tr>
     <tr><td>Aktive de seneste 30 dage</td><td class="tal"><?= tal((int) $nu['brugere_aktive_30']) ?></td><td></td></tr>
     <tr><td>Brugere med mindst én rute</td><td class="tal"><?= tal((int) $nu['brugere_med_ruter']) ?></td><td></td></tr>
-    <tr><td>Ruter</td><td class="tal"><?= tal((int) $nu['ruter']) ?></td>
-        <td class="lille"><?= tal((int) $nu['ruter_offentlige']) ?> offentlige</td></tr>
+    <tr><td>Ruter</td><td class="tal"><?= tal((int) $nu['ruter']) ?></td><td></td></tr>
     <tr><td>Samlet distance</td><td class="tal"><?= tal($nu['meter'] / 1000) ?> km</td><td></td></tr>
     <tr><td>Grupper</td><td class="tal"><?= tal((int) $nu['grupper']) ?></td><td></td></tr>
-    <tr><td>Kommentarer</td><td class="tal"><?= tal((int) $nu['kommentarer']) ?></td><td></td></tr>
-    <tr><td>Likes</td><td class="tal"><?= tal((int) $nu['likes']) ?></td><td></td></tr>
     <tr><td>Billeder</td><td class="tal"><?= tal((int) $nu['billeder']) ?></td><td></td></tr>
     <tr><td>Live-events</td><td class="tal"><?= tal((int) $nu['live_events']) ?></td><td></td></tr>
     <tr><td>Enheder logget ind i appen</td><td class="tal"><?= tal((int) $nu['app_enheder']) ?></td><td></td></tr>
@@ -174,7 +167,7 @@ $topBrugere = $pdo->query(
 <p class="lille">Alt, der er oprettet i perioden, også det der siden er slettet.</p>
 <table>
     <tr><th></th><?php foreach ($perioder as $navn => $_): ?><th class="tal"><?= h($navn) ?></th><?php endforeach; ?></tr>
-    <?php foreach (['brugere' => 'Brugere', 'ruter' => 'Ruter', 'kommentarer' => 'Kommentarer', 'live_events' => 'Live-events'] as $felt => $label): ?>
+    <?php foreach (['brugere' => 'Brugere', 'ruter' => 'Ruter', 'live_events' => 'Live-events'] as $felt => $label): ?>
         <tr>
             <td><?= h($label) ?></td>
             <?php foreach ($perioder as $navn => $_): ?>
