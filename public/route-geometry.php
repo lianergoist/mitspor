@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 // =====================================================================
 // Forenklet geometri til mini-kortet i kontrolpanelet. Kun ejerens egne
-// ruter og grupper (også private) — kræver login.
+// ruter og grupper — kræver login.
 //
 //   GET route-geometry.php?route=12345678
 //       -> { "success": true, "points": [[lat, lon], ...] }

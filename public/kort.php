@@ -36,7 +36,7 @@ $mine = true;
 
 $pdo = get_db();
 
-// ?alle=<nøgle> viser alle ruter (også private) fra brugeren bag et
+// ?alle=<nøgle> viser alle ruter fra brugeren bag et
 // "Del alle mine ruter"-link (app/user_share.php). Nøglen gemmes i
 // sessionen, så de enkelte ruter og grupper også kan åbnes.
 $alleToken = (string) ($_GET['alle'] ?? '');
