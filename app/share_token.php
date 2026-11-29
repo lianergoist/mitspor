@@ -7,10 +7,10 @@ require_once __DIR__ . '/rate_limit.php';
  * Delingsnøgler til links: ruter og spor (&share=), grupper (&share=),
  * livesendinger (&k=) og "Del alle mine ruter" (kort.php?alle=).
  *
- * Nye nøgler er 8 tegn fra a–z og 0–9 (36^8 ≈ 2,8 · 10^12 muligheder).
+ * Nøgler er 8 tegn fra a–z og 0–9 (36^8 ≈ 2,8 · 10^12 muligheder).
  * Store bogstaver bruges ikke, fordi databasens sortering ikke skelner
- * mellem store og små bogstaver. Ældre nøgler (48 hex-tegn) virker
- * fortsat, så links, der allerede er sendt ud, ikke går i stykker.
+ * mellem store og små bogstaver. De gamle lange nøgler (48 hex-tegn) er
+ * skiftet ud med sql/2026-11-29-korte-noegler.sql.
  *
  * Forkerte nøgler tælles pr. IP (share_token_check()), så man ikke kan
  * prøve sig frem.
@@ -32,10 +32,10 @@ function share_token_new(): string
     return $token;
 }
 
-/** Har nøglen et gyldigt format (ny kort eller gammel lang)? */
+/** Har nøglen et gyldigt format (8 tegn a–z og 0–9)? */
 function share_token_valid_format(string $token): bool
 {
-    return (bool) preg_match('/^(?:[a-z0-9]{8}|[0-9a-f]{48})$/', $token);
+    return (bool) preg_match('/^[a-z0-9]{8}$/', $token);
 }
 
 /**
