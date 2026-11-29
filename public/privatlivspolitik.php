@@ -165,7 +165,7 @@ require_once __DIR__ . '/../app/config.php';
         <li><strong>Del alle mine ruter:</strong> Du kan lave ét link, der giver adgang til alle dine spor, ruter og grupper, også dem, du opretter senere. Alle, der har linket, kan se dem og hente GPX-filerne uden at logge ind. Linket indeholder en hemmelig nøgle, og siden bliver ikke vist i søgemaskiner. Du kan lave et nyt link eller slette det i kontrolpanelet, og så holder det gamle op med at virke med det samme.</li>
         <li>Vær opmærksom på, at start- og slutpunktet i en rute kan afsløre, hvor du bor, for dem, du deler den med.</li>
         <li><strong>Forhåndsvisning:</strong> Sender du linket til en rute eller gruppe i fx Messenger, Facebook eller en SMS, henter tjenesten et lille kortbillede af turen med titel og afstand til forhåndsvisningen. Billedet kan kun hentes med linkets nøgle, og vi sletter det, når du sletter eller udskifter linket. Tjenesten kan dog have gemt en kopi, som vi ikke kan fjerne. "Del alle mine ruter" og livesendinger får ikke kortbilleder.</li>
-        <li><strong>Livesendinger</strong> kan kun ses af dig og af dem, der har linket (det indeholder en hemmelig nøgle). Livesiden viser, hvor du er, og hvor du har været på turen, og de waypoints (med billeder), du har indsat. Vælger du en forsinkelse, ser andre først din position så mange minutter efter, og det færdige spor vises først, når forsinkelsen er gået. Du kan selv lave et nyt link, så det gamle holder op med at virke. Livesider bliver ikke vist i søgemaskiner. De færdige etaper er private ruter, men dem, der kan se livesiden, kan også åbne etapernes egne sider derfra. Det sker via et del-link på etapen, som du kan slette under <em>Del link</em> i kontrolpanelet.</li>
+        <li><strong>Livesendinger</strong> kan kun ses af dig og af dem, der har linket (det indeholder en hemmelig nøgle). Livesiden viser, hvor du er, og hvor du har været på turen, og de waypoints (med billeder), du har indsat. Vælger du en forsinkelse, ser andre først din position så mange minutter efter, og det færdige spor vises først, når forsinkelsen er gået. Du kan selv lave et nyt link, så det gamle holder op med at virke. Livesider bliver ikke vist i søgemaskiner. De færdige etaper er almindelige ruter, men dem, der kan se livesiden, kan også åbne etapernes egne sider derfra. Det sker via et del-link på etapen, som du kan slette under <em>Del link</em> i kontrolpanelet.</li>
         <li><strong>Billeder</strong> har svære at gætte adresser, men er ikke beskyttet af login. Den, der har adressen til et billede, kan se det – også hvis du senere sletter delingslinket.</li>
         <li><strong>Administrator:</strong> Vi bruger kun teknisk adgang til data, når det er nødvendigt for drift og sikkerhed.</li>
     </ul>
@@ -211,7 +211,7 @@ require_once __DIR__ . '/../app/config.php';
     <h2>8. Sikkerhed</h2>
     <p>
         Sitet og appen bruger krypteret forbindelse (HTTPS). Adgangskoder og appens adgangsnøgler gemmes kun som hash. Gentagne mislykkede login-forsøg bremses,
-        og private ruter kan ikke ses uden login eller delingslink. Ingen løsning er dog fuldstændig sikker,
+        og ruter kan ikke ses uden login eller delingslink. Ingen løsning er dog fuldstændig sikker,
         så vælg en adgangskode, du ikke bruger andre steder.
     </p>
 

@@ -127,7 +127,7 @@ $liveEvents = live_events_for_dashboard($pdo, $userId);
 
         <p><strong>Grupper:</strong> En gruppe samler flere ruter (etaper) til én tur, fx en flerdagestur. Sæt kryds ved ruterne i listen og tryk "Gruppér valgte", eller vælg flere GPX-filer på én gang, når du uploader. Under fanen Grupper vælger du en gruppe for at åbne den med "Vis gruppe på kort" eller ændre den med "Rediger gruppe". Der kan du også tilføje og fjerne etaper. Etaperne vises som én tur, med "Forrige" og "Næste" på hver etape. Med gruppens "Del link" kan andre se hele gruppen og alle etaperne.</p>
 
-        <p><strong>Del alle mine ruter</strong> (i menuen ☰) giver ét link til et kort med alle dine spor, ruter og grupper, også de private. Den, der får linket, kan åbne og downloade dem alle uden at logge ind. Du kan lave et nyt link (det gamle holder op med at virke) eller slette linket.</p>
+        <p><strong>Del alle mine ruter</strong> (i menuen ☰) giver ét link til et kort med alle dine spor, ruter og grupper. Den, der får linket, kan åbne og downloade dem alle uden at logge ind. Du kan lave et nyt link (det gamle holder op med at virke) eller slette linket.</p>
 
         <p>Har du spørgsmål, forslag eller kommentarer, er du velkommen til at skrive til <a href="mailto:info@mitspor.dk">info@mitspor.dk</a>.</p>
     </div>
@@ -821,7 +821,7 @@ $firstTab = (!$sporRoutes && $ruteRoutes) ? 'tab-rute' : 'tab-spor';
 
     <p>
         Du er ved at slette gruppen <strong id="delete-group-title"></strong> og
-        <strong id="delete-group-count"></strong> permanent, også de private.
+        <strong id="delete-group-count"></strong> permanent.
         GPX-filerne fjernes fra serveren, og handlingen kan ikke fortrydes.
     </p>
     <p class="hint">Vil du kun fjerne gruppen og beholde ruterne, så brug i stedet "Opløs gruppen" under "Rediger gruppe".</p>
@@ -850,7 +850,7 @@ $firstTab = (!$sporRoutes && $ruteRoutes) ? 'tab-rute' : 'tab-spor';
     <div id="share-all-errors" class="modal-errors" hidden></div>
 
     <p>
-        Linket viser et kort med alle dine spor, ruter og grupper, også de private.
+        Linket viser et kort med alle dine spor, ruter og grupper.
         Alle, der har linket, kan se dem uden at logge ind.
     </p>
 
