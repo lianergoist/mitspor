@@ -72,7 +72,9 @@ workflows:
       app_store_connect: mitspor
     environment:
       node: 22
-      xcode: latest
+      # Låst til Xcode 26: Xcode 27 afviser -weak_framework SwiftUICore
+      # ("not an allowed client"), som appen skal bruge for at starte på iOS 15-17.
+      xcode: 26.6
       groups:
         # CERTIFICATE_PRIVATE_KEY: den private nøgle til Apple Distribution-certifikatet
         # (appens indstillinger i Codemagic → Environment variables, gruppe mitspor_ios)
@@ -124,7 +126,9 @@ workflows:
       app_store_connect: mitspor
     environment:
       node: 22
-      xcode: latest
+      # Låst til Xcode 26: Xcode 27 afviser -weak_framework SwiftUICore
+      # ("not an allowed client"), som appen skal bruge for at starte på iOS 15-17.
+      xcode: 26.6
       groups:
         # CERTIFICATE_PRIVATE_KEY: den private nøgle til Apple Distribution-certifikatet
         # (appens indstillinger i Codemagic → Environment variables, gruppe mitspor_ios)
