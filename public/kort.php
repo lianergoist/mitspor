@@ -9,7 +9,6 @@ require_once __DIR__ . '/../app/route_groups.php';
 require_once __DIR__ . '/../app/auth_dialogs.php';
 require_once __DIR__ . '/../app/app_login.php';
 require_once __DIR__ . '/../app/app_tilbage.php';
-require_once __DIR__ . '/../app/videoer.php';
 require_once __DIR__ . '/../app/topbar_menu.php';
 require_once __DIR__ . '/../app/user_share.php';
 require_once __DIR__ . '/../app/simple_page.php';
@@ -94,7 +93,6 @@ $publicRoutes = group_collapse_overview($stmt->fetchAll());
     <script src="/assets/tema.js?v=2"></script>
     <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
     <link rel="stylesheet" href="/assets/style.css?v=42">
-    <link rel="stylesheet" href="/assets/videoer.css?v=2">
     <style>
         html, body { height: 100%; margin: 0; }
         .start-dot { width: 11px; height: 11px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 3px rgba(0,0,0,.55); }
@@ -510,7 +508,6 @@ $publicRoutes = group_collapse_overview($stmt->fetchAll());
 <script src="/assets/genindlaes.js?v=1"></script>
 <script src="/assets/auth-dialogs.js?v=4"></script>
 <script>MitSporAuth.init({ handleUrl: true });</script>
-<script src="/assets/videoer.js?v=1"></script>
 <?php endif; ?>
 
 </body>

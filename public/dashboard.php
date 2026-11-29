@@ -13,7 +13,6 @@ require_once __DIR__ . '/../app/csrf.php';
 require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/route_groups.php';
 require_once __DIR__ . '/../app/app_hent.php';
-require_once __DIR__ . '/../app/videoer.php';
 require_once __DIR__ . '/../app/markers.php';
 require_once __DIR__ . '/../app/live.php';
 require_once __DIR__ . '/../app/topbar_menu.php';
@@ -72,7 +71,6 @@ $liveEvents = live_events_for_dashboard($pdo, $userId);
     <link rel="stylesheet" href="assets/style.css?v=42">
     <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
     <link rel="stylesheet" href="assets/dashboard.css?v=34">
-    <link rel="stylesheet" href="assets/videoer.css?v=2">
 </head>
 <body>
 
@@ -1063,7 +1061,7 @@ $firstTab = (!$sporRoutes && $ruteRoutes) ? 'tab-rute' : 'tab-spor';
 <script src="assets/gpx-tools.js?v=3"></script>
 <script src="assets/topbar-menu.js?v=1"></script>
 <script src="assets/genindlaes.js?v=1"></script>
-<script src="assets/dashboard.js?v=34"></script>
+<script src="assets/dashboard.js?v=35"></script>
 <script src="assets/del-link.js?v=2"></script>
 <script src="assets/del-alle.js?v=2"></script>
 <script src="assets/dashboard-tools.js?v=10"></script>
@@ -1071,7 +1069,6 @@ $firstTab = (!$sporRoutes && $ruteRoutes) ? 'tab-rute' : 'tab-spor';
 <script src="assets/dashboard-map.js?v=7"></script>
 <script src="assets/dashboard-live.js?v=3"></script>
 <script src="assets/dashboard-metadata.js?v=1"></script>
-<script src="assets/videoer.js?v=1"></script>
 
 </body>
 </html>

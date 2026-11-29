@@ -1471,18 +1471,6 @@ function markerDefaultPreview(select, box) {
                 p.textContent = paragraph;
                 bodyEl.appendChild(p);
             });
-            // Video med det relevante stykke (afspilles af assets/videoer.js).
-            if (entry.video) {
-                var vbtn = document.createElement('button');
-                vbtn.type = 'button';
-                vbtn.className = 'video-btn';
-                vbtn.setAttribute('data-video', entry.video[0]);
-                if (entry.video[1] > 0) vbtn.setAttribute('data-start', String(entry.video[1]));
-                vbtn.setAttribute('data-title', entry.video[2]);
-                vbtn.innerHTML = '<span class="video-btn-icon" aria-hidden="true">▶</span>';
-                vbtn.appendChild(document.createTextNode('Se video'));
-                bodyEl.appendChild(vbtn);
-            }
             dialog.showModal();
         });
     });

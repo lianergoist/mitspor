@@ -10,7 +10,6 @@ require_once __DIR__ . '/../app/route_groups.php';
 require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/auth_dialogs.php';
 require_once __DIR__ . '/../app/app_hent.php';
-require_once __DIR__ . '/../app/videoer.php';
 require_once __DIR__ . '/../app/markers.php';
 require_once __DIR__ . '/../app/topbar_menu.php';
 require_once __DIR__ . '/../app/share_link_dialog.php';
@@ -226,7 +225,6 @@ if ($hasValidShareToken) {
     <script src="/assets/tema.js?v=2"></script>
     <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
     <link rel="stylesheet" href="assets/style.css?v=42">
-    <link rel="stylesheet" href="assets/videoer.css?v=2">
     <style>
         html, body { height: 100%; margin: 0; }
         /* Topbar + info-boks: .top-area ligger øverst over kortet, og info-boksen
@@ -1814,7 +1812,6 @@ if ($hasValidShareToken) {
 <script src="assets/genindlaes.js?v=1"></script>
 <script src="assets/auth-dialogs.js?v=4"></script>
 <script>MitSporAuth.init({ handleUrl: false });</script>
-<script src="assets/videoer.js?v=1"></script>
 <?php endif; ?>
 
 </body>
