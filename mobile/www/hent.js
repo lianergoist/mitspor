@@ -80,7 +80,7 @@
     function hentGpx(id, share, login) {
         var sti = 'route-file.php?id=' + encodeURIComponent(id) + (share ? '&share=' + encodeURIComponent(share) : '');
         return hentFil(sti, login && login.token).then(function (svar) {
-            // Udløbet login i appen: prøv uden, så offentlige ruter og del-links virker.
+            // Udløbet login i appen: prøv uden, så del-links virker.
             if (svar.status === 401 && login) {
                 return hentFil(sti, null);
             }
@@ -93,12 +93,12 @@
         });
     }
 
-    // En hel gruppe som én GPX (api/v1/group-file.php). Med login får
-    // ejeren også sine private etaper; uden kun dem, der må downloades.
-    function hentGruppe(id, login) {
-        var sti = 'group-file.php?id=' + encodeURIComponent(id);
+    // En hel gruppe som én GPX (api/v1/group-file.php). Ejeren henter med
+    // sit login; andre med gruppens delingsnøgle (share).
+    function hentGruppe(id, share, login) {
+        var sti = 'group-file.php?id=' + encodeURIComponent(id) + (share ? '&share=' + encodeURIComponent(share) : '');
         return hentFil(sti, login && login.token).then(function (svar) {
-            // Udløbet login i appen: prøv uden, så offentlige grupper virker.
+            // Udløbet login i appen: prøv uden, så gruppens del-link virker.
             if (svar.status === 401 && login) {
                 return hentFil(sti, null);
             }
@@ -171,7 +171,7 @@
             });
     }
 
-    // url: den indlæste /app-hent.php?type=gpx&id=…[&share=…], ?type=gruppe&id=…
+    // url: den indlæste /app-hent.php?type=gpx&id=…[&share=…], ?type=gruppe&id=…[&share=…]
     // eller ?type=export
     function hent(url) {
         if (igang || !Capacitor.isNativePlatform()) {
@@ -197,7 +197,7 @@
                     });
                 }
                 if (type === 'gruppe') {
-                    return hentGruppe(parametre.get('id') || '', login).then(function (svar) {
+                    return hentGruppe(parametre.get('id') || '', parametre.get('share') || '', login).then(function (svar) {
                         return gemOgDel(svar, 'gruppe.gpx');
                     });
                 }
