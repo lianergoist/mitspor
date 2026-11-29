@@ -63,11 +63,7 @@ function about_dialog(): string
     </div>
     <div class="dialog-content">
         <p>Formålet med MitSpor er at dele spor og ruter. Man kan uploade sine spor (eller tegne en rute) og få den vist på et kort man kan linke til og dele med andre. Man kan også redigere spor og ruter: i den indbyggede GPX-editor kan man flytte punkter, indsætte kommentarer og billeder, udtynde punkter og hente højdedata, og i kontrolpanelet kan man fx vælge, hvad rutens side viser.</p>
-        <p>Man kan markere spor og ruter som offentlige eller private.</p>
-        <ul>
-            <li><strong>Offentlig</strong> betyder, at alle kan se ruten. Man kan søge i titel og beskrivelse, og få vist alle de offentlige spor og ruter der matcher.</li>
-            <li><strong>Privat</strong> betyder, at det kun er dig, der kan se sporet/ruten — med mindre du laver et del-link, der giver adgang til netop den rute.</li>
-        </ul>
+        <p>Alle spor og ruter er private. Kun du kan se dem, medmindre du laver et del-link til en rute, en gruppe eller alle dine ruter og sender det til andre.</p>
         <p>MitSpor er gratis at bruge. Alt det kræver er en emailadresse, og så er du i gang. Du kan downloade dine data og slette din profil som det passer dig. Ingen tracking, ingen sporings- eller reklamecookies, ingen deling af dine data med andre. Ægte gratis.</p>
         <p>Har du spørgsmål eller kommentarer, er du velkommen til at skrive til <a href="mailto:info@mitspor.dk">info@mitspor.dk</a>.</p>
         <p>Læs <a href="/privatlivspolitik.php">privatlivspolitikken</a>.</p>

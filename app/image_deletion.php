@@ -36,7 +36,7 @@ function image_find_for_user(PDO $pdo, int $userId, int $imageId): ?array
  * (hellere nægte en sletning end slette et billede, der bruges).
  *
  * @param list<array> $images rækker fra user_images
- * @return array<int, list<array{public_id: string, title: string, route_type: string, visibility: string}>>
+ * @return array<int, list<array{public_id: string, title: string, route_type: string}>>
  *         billed-id => ruter (kun billeder i brug er med)
  */
 function image_usage_map(PDO $pdo, int $userId, array $images): array
@@ -55,7 +55,7 @@ function image_usage_map(PDO $pdo, int $userId, array $images): array
     }
 
     $stmt = $pdo->prepare(
-        "SELECT public_id, title, route_type, visibility, gpx_file_path
+        "SELECT public_id, title, route_type, gpx_file_path
          FROM routes
          WHERE user_id = :user_id AND status = 'active'
          ORDER BY title ASC"
@@ -74,7 +74,6 @@ function image_usage_map(PDO $pdo, int $userId, array $images): array
             'public_id'  => (string) $route['public_id'],
             'title'      => (string) $route['title'],
             'route_type' => (string) $route['route_type'],
-            'visibility' => (string) $route['visibility'],
         ];
 
         foreach ($needlesById as $imageId => $needles) {
@@ -97,7 +96,7 @@ function image_usage_map(PDO $pdo, int $userId, array $images): array
 /**
  * Ruter og spor, der bruger ét bestemt billede (tom liste = ikke i brug).
  *
- * @return list<array{public_id: string, title: string, route_type: string, visibility: string}>
+ * @return list<array{public_id: string, title: string, route_type: string}>
  */
 function image_find_usage(PDO $pdo, int $userId, array $image): array
 {

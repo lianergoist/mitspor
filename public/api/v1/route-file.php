@@ -4,8 +4,8 @@ declare(strict_types=1);
 // API: hent en rutes GPX-fil til appen (download fra sitet i appens WebView,
 // der ikke selv kan hente filer; se public/app-hent.php).
 // GET: id (rutens public_id), share (del-linkets token, valgfri)
-// Header X-Api-Token er valgfri: uden den gælder kun offentlige ruter og
-// del-links, med den også brugerens egne ruter.
+// Header X-Api-Token er valgfri: uden den kræves del-linkets nøgle, med den
+// får brugeren også sine egne ruter.
 // Svar: GPX-filen som download, eller JSON-fejl.
 
 require_once __DIR__ . '/../../../app/api_auth.php';

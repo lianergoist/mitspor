@@ -12,7 +12,6 @@ declare(strict_types=1);
 //   assign_route  route_id, group_id (tom = ingen)  -> flytter én rute ind/ud af gruppe
 //   reorder       group_id, route_ids[]             -> ny rækkefølge (alle etaper)
 //   sort_by_time  group_id                          -> sortér efter tidsstempler
-//   set_visibility group_id, visibility, public_notice_ack -> hele gruppen offentlig/privat
 //   dissolve      group_id                          -> opløs gruppen (ruter bevares)
 //   delete        group_id, confirm_title           -> slet gruppen OG alle etaperne
 //   details       group_id                          -> GET: gruppens etaper til omordning
@@ -68,7 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if ($group === null) {
         group_json_fail(['Gruppen blev ikke fundet, eller tilhører dig ikke.'], 404);
     }
-    $members = group_members($pdo, (int) $group['id'], true);
+    $members = group_members($pdo, (int) $group['id']);
     echo json_encode([
         'success'     => true,
         'group_id'    => $group['public_id'],
@@ -77,7 +76,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         'routes'      => array_map(static fn(array $m): array => [
             'id'              => $m['public_id'],
             'title'           => $m['title'],
-            'visibility'      => $m['visibility'],
             'distance_meters' => (int) $m['distance_meters'],
         ], $members),
     ], JSON_UNESCAPED_UNICODE);
@@ -141,12 +139,6 @@ switch ($action) {
     case 'sort_by_time':
         $r = group_sort_by_time($pdo, $userId, $groupPublicId);
         $r['success'] ? print(json_encode(['success' => true])) : group_json_fail($r['errors']);
-        break;
-
-    case 'set_visibility':
-        $ack = isset($_POST['public_notice_ack']) && $_POST['public_notice_ack'] !== '0' && $_POST['public_notice_ack'] !== '';
-        $r = group_set_visibility($pdo, $user, $groupPublicId, (string) ($_POST['visibility'] ?? ''), $ack);
-        $r['success'] ? print(json_encode(['success' => true, 'changed' => $r['changed']])) : group_json_fail($r['errors']);
         break;
 
     case 'dissolve':

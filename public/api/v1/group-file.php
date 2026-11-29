@@ -3,9 +3,9 @@ declare(strict_types=1);
 
 // API: hent en hel gruppe som én GPX-fil til appen (download fra sitet i
 // appens WebView, der ikke selv kan hente filer; se public/app-hent.php).
-// GET: id (gruppens public_id)
-// Header X-Api-Token er valgfri: uden den gælder kun offentlige etaper, der
-// må downloades; med den får ejeren alle sine etaper.
+// GET: id (gruppens public_id), share (gruppens delingsnøgle, valgfri)
+// Header X-Api-Token er valgfri: med den får ejeren sin gruppe; uden den
+// kræves gruppens delingsnøgle.
 // Svar: GPX-filen som download, eller JSON-fejl.
 
 require_once __DIR__ . '/../../../app/api_auth.php';
@@ -34,10 +34,9 @@ if (isset($_SERVER['HTTP_X_API_TOKEN'])) {
     $viewerId = (int) api_require_token()['id'];
 }
 
-$result = group_file_find(get_db(), (string) ($_GET['id'] ?? ''), $viewerId);
+$result = group_file_find(get_db(), (string) ($_GET['id'] ?? ''), $viewerId, (string) ($_GET['share'] ?? ''));
 
 $errors = [
-    403 => 'Ingen af etaperne i denne gruppe må downloades.',
     404 => 'Gruppen findes ikke.',
 ];
 if ($result['status'] !== 200) {

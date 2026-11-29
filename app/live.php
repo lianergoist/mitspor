@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/route_groups.php';
 require_once __DIR__ . '/image_links.php';
+require_once __DIR__ . '/share_token.php';
 
 /**
  * Live-tracking: en livesending (live_events) med en fast URL, oprettet
@@ -71,7 +72,7 @@ function live_event_find_owned(PDO $pdo, int $userId, string $publicId): ?array
     }
     $stmt = $pdo->prepare(
         'SELECT id, public_id, user_id, title, description, activity_type_id, status,
-                visibility, share_token, delay_minutes, planned_start_at, group_id
+                share_token, delay_minutes, planned_start_at, group_id
          FROM live_events
          WHERE public_id = :pid AND user_id = :uid
          LIMIT 1'
@@ -121,7 +122,7 @@ function live_stage_find(PDO $pdo, int $eventId, string $clientUploadId): ?array
 function live_events_open_for_user(PDO $pdo, int $userId): array
 {
     $stmt = $pdo->prepare(
-        "SELECT id, public_id, title, activity_type_id, status, visibility, share_token, delay_minutes, planned_start_at
+        "SELECT id, public_id, title, activity_type_id, status, share_token, delay_minutes, planned_start_at
          FROM live_events
          WHERE user_id = :uid AND status <> 'afsluttet'
          ORDER BY COALESCE(planned_start_at, created_at) ASC, id ASC"
@@ -554,10 +555,10 @@ function live_sync_locked(PDO $pdo, int $eventId): void
     // Et del-link, så dem, der kan se livesiden, også kan åbne etapens side
     // (route-view.php?share=…), selv om sporet er privat. Har sporet allerede
     // et, bruges det. Sletter ejeren det senere, laves det ikke igen.
-    $share = $pdo->prepare('UPDATE routes SET share_token = :token WHERE id = :rid AND share_token IS NULL');
+    $share = 'UPDATE routes SET share_token = :token WHERE id = :rid AND share_token IS NULL';
     foreach ($stmt->fetchAll() as $row) {
         $upd->execute(['rid' => $row['route_id'], 'sid' => $row['stage_id']]);
-        $share->execute(['token' => bin2hex(random_bytes(24)), 'rid' => $row['route_id']]);
+        share_token_store($pdo, $share, ['rid' => $row['route_id']]);
         $newlyLinked[(int) $row['route_id']] = true;
     }
 
@@ -629,7 +630,7 @@ function live_sync_locked(PDO $pdo, int $eventId): void
     foreach ($routes as $i => $route) {
         $liveOrder[(string) $route['public_id']] = $i;
     }
-    $members = group_members($pdo, $groupId, true);
+    $members = group_members($pdo, $groupId);
     usort($members, static function (array $a, array $b) use ($liveOrder): int {
         $ka = $liveOrder[(string) $a['public_id']] ?? PHP_INT_MAX;
         $kb = $liveOrder[(string) $b['public_id']] ?? PHP_INT_MAX;
@@ -746,17 +747,17 @@ function live_generate_public_id(PDO $pdo): string
     throw new RuntimeException('Kunne ikke generere et unikt id til livesendingen.');
 }
 
-/** Delingsnøgle til en privat livesending (som routes.share_token). */
+/** Delingsnøgle til en livesending (som routes.share_token). */
 function live_new_share_token(): string
 {
-    return bin2hex(random_bytes(24));
+    return share_token_new();
 }
 
 /** Brugerens livesendinger til kontrolpanelet, nyeste først. */
 function live_events_for_dashboard(PDO $pdo, int $userId): array
 {
     $stmt = $pdo->prepare(
-        "SELECT e.id, e.public_id, e.title, e.description, e.activity_type_id, e.status, e.visibility,
+        "SELECT e.id, e.public_id, e.title, e.description, e.activity_type_id, e.status,
                 e.share_token, e.delay_minutes, e.planned_start_at, e.created_at,
                 g.public_id AS group_public_id,
                 (SELECT COUNT(*) FROM live_stages s WHERE s.event_id = e.id AND s.started_at IS NOT NULL) AS started_count,
@@ -771,11 +772,11 @@ function live_events_for_dashboard(PDO $pdo, int $userId): array
     return $stmt->fetchAll();
 }
 
-/** Adressen på livesiden (med nøglen, hvis den er privat). */
+/** Adressen på livesiden med nøglen (alle livesendinger er private). */
 function live_url(array $event): string
 {
     $url = '/live.php?id=' . $event['public_id'];
-    if ($event['visibility'] !== 'public' && !empty($event['share_token'])) {
+    if (!empty($event['share_token'])) {
         $url .= '&k=' . $event['share_token'];
     }
 
@@ -808,11 +809,6 @@ function live_validate_input(PDO $pdo, array $input): array
         $errors[] = 'Vælg en aktivitet.';
     }
 
-    $visibility = (string) ($input['visibility'] ?? 'private');
-    if (!in_array($visibility, ['private', 'public'], true)) {
-        $errors[] = 'Ugyldig synlighed valgt.';
-    }
-
     $delay = (int) ($input['delay_minutes'] ?? 0);
     if (!in_array($delay, LIVE_DELAY_CHOICES, true)) {
         $errors[] = 'Ugyldig forsinkelse valgt.';
@@ -835,7 +831,6 @@ function live_validate_input(PDO $pdo, array $input): array
             'title'            => $title,
             'description'      => $description !== '' ? $description : null,
             'activity_type_id' => $activityTypeId,
-            'visibility'       => $visibility,
             'delay_minutes'    => $delay,
             'planned_start_at' => $plannedStart,
         ],
@@ -843,22 +838,18 @@ function live_validate_input(PDO $pdo, array $input): array
 }
 
 /**
- * Opret en livesending ($event = null) eller ret en eksisterende.
- * Offentlig kræver afkrydsning af advarslen om, at positionen kan ses.
+ * Opret en livesending ($event = null) eller ret en eksisterende. Den kan
+ * kun ses af ejeren og med linket (nøglen k).
  * $plan: se live_set_plan(); 'keep' rører ikke de planlagte etaper.
  *
  * @return array{success: bool, errors?: string[], public_id?: string}
  */
-function live_event_save(PDO $pdo, int $userId, ?array $event, array $input, bool $publicAck, string $plan): array
+function live_event_save(PDO $pdo, int $userId, ?array $event, array $input, string $plan): array
 {
     $checked = live_validate_input($pdo, $input);
     $errors = $checked['errors'];
     $v = $checked['values'];
 
-    $becomesPublic = $v['visibility'] === 'public' && ($event === null || $event['visibility'] !== 'public');
-    if ($becomesPublic && !$publicAck) {
-        $errors[] = 'Du skal bekræfte, at alle kan følge din position, for at gøre livesendingen offentlig.';
-    }
     if ($event !== null && $event['status'] === 'afsluttet' && $plan !== 'keep') {
         $errors[] = 'Planen kan ikke ændres, når livesendingen er afsluttet.';
     }
@@ -872,15 +863,14 @@ function live_event_save(PDO $pdo, int $userId, ?array $event, array $input, boo
             $publicId = live_generate_public_id($pdo);
             $pdo->prepare(
                 'INSERT INTO live_events
-                    (public_id, user_id, title, description, activity_type_id, visibility, share_token, delay_minutes, planned_start_at)
-                 VALUES (:pid, :uid, :title, :descr, :act, :vis, :token, :delay, :start)'
+                    (public_id, user_id, title, description, activity_type_id, share_token, delay_minutes, planned_start_at)
+                 VALUES (:pid, :uid, :title, :descr, :act, :token, :delay, :start)'
             )->execute([
                 'pid'   => $publicId,
                 'uid'   => $userId,
                 'title' => $v['title'],
                 'descr' => $v['description'],
                 'act'   => $v['activity_type_id'],
-                'vis'   => $v['visibility'],
                 'token' => live_new_share_token(),
                 'delay' => $v['delay_minutes'],
                 'start' => $v['planned_start_at'],
@@ -891,14 +881,13 @@ function live_event_save(PDO $pdo, int $userId, ?array $event, array $input, boo
             $eventId = (int) $event['id'];
             $pdo->prepare(
                 'UPDATE live_events
-                 SET title = :title, description = :descr, activity_type_id = :act, visibility = :vis,
+                 SET title = :title, description = :descr, activity_type_id = :act,
                      delay_minutes = :delay, planned_start_at = :start
                  WHERE id = :id'
             )->execute([
                 'title' => $v['title'],
                 'descr' => $v['description'],
                 'act'   => $v['activity_type_id'],
-                'vis'   => $v['visibility'],
                 'delay' => $v['delay_minutes'],
                 'start' => $v['planned_start_at'],
                 'id'    => $eventId,
@@ -951,7 +940,7 @@ function live_set_plan(PDO $pdo, int $userId, int $eventId, string $plan): array
         if ($group === null) {
             return ['success' => false, 'errors' => ['Gruppen blev ikke fundet, eller tilhører dig ikke.']];
         }
-        $routes = group_members($pdo, (int) $group['id'], true);
+        $routes = group_members($pdo, (int) $group['id']);
     } elseif ($plan !== 'none') {
         return ['success' => false, 'errors' => ['Ugyldig plan valgt.']];
     }

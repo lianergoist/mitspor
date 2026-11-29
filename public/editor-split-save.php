@@ -81,8 +81,7 @@ if ($user === null) {
 $pdo = get_db();
 
 $stmt = $pdo->prepare(
-    "SELECT id, public_id, title, description, activity_type_id, route_type, visibility, allow_download,
-            hide_uploader_name, enabled_data_fields, enabled_functions, marker_icon, file_size_bytes, group_id
+    "SELECT id, public_id, title, description, activity_type_id, route_type, enabled_data_fields, enabled_functions, marker_icon, file_size_bytes, group_id
      FROM routes WHERE public_id = :public_id AND user_id = :user_id AND status = 'active' LIMIT 1"
 );
 $stmt->execute(['public_id' => (string) ($_POST['route_id'] ?? ''), 'user_id' => $userId]);
@@ -134,9 +133,6 @@ if ((int) $user['storage_used_bytes'] + $totalBytes - (int) $route['file_size_by
     json_fail_split(['Du har ikke nok ledig lagerplads til etaperne.']);
 }
 
-$visibility = (string) $route['visibility'];
-// En offentlig rute er allerede bekræftet (GDPR-notitsen), så de nye etaper må arve det.
-$publicAck = $visibility === 'public';
 $markerIcon = $route['marker_icon'] !== null ? (string) $route['marker_icon'] : null;
 
 // 1) De nye etaper (2..n). Brugeren hentes igen før hver, fordi lagerforbruget ændres.
@@ -150,10 +146,6 @@ foreach (array_slice($stages, 1) as $i => $stage) {
         $stage['title'],
         '',
         (int) $route['activity_type_id'],
-        $visibility,
-        (bool) $route['allow_download'],
-        $publicAck,
-        (bool) $route['hide_uploader_name'],
         (string) $route['route_type'],
         $route['enabled_data_fields'],
         $route['enabled_functions']
@@ -179,10 +171,6 @@ $result = update_route(
     $stages[0]['title'],
     (string) ($route['description'] ?? ''),
     (int) $route['activity_type_id'],
-    $visibility,
-    (bool) $route['allow_download'],
-    $publicAck,
-    (bool) $route['hide_uploader_name'],
     null,
     (string) $route['route_type'],
     null,

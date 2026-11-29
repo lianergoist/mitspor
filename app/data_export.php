@@ -26,7 +26,7 @@ function data_export_create_zip(PDO $pdo, array $user): string
     }
 
     $stmt = $pdo->prepare(
-        "SELECT id, title, description, activity_type_id, visibility, allow_download,
+        "SELECT id, title, description, activity_type_id,
                 distance_meters, elevation_gain_meters, elevation_loss_meters,
                 gpx_file_path, file_size_bytes, created_at, group_id, group_position
          FROM routes
@@ -55,7 +55,7 @@ function data_export_create_zip(PDO $pdo, array $user): string
     $images = $stmt->fetchAll();
 
     $stmt = $pdo->prepare(
-        'SELECT id, public_id, title, description, activity_type_id, status, visibility,
+        'SELECT id, public_id, title, description, activity_type_id, status,
                 delay_minutes, planned_start_at, created_at, ended_at
          FROM live_events
          WHERE user_id = :uid
@@ -108,8 +108,6 @@ function data_export_create_zip(PDO $pdo, array $user): string
             'title'                  => $route['title'],
             'description'            => $route['description'],
             'activity_type_id'       => (int) $route['activity_type_id'],
-            'visibility'             => $route['visibility'],
-            'allow_download'         => (bool) $route['allow_download'],
             'distance_meters'        => (int) $route['distance_meters'],
             'elevation_gain_meters'  => (int) $route['elevation_gain_meters'],
             'elevation_loss_meters'  => (int) $route['elevation_loss_meters'],
@@ -180,7 +178,6 @@ function data_export_create_zip(PDO $pdo, array $user): string
             'description'      => $event['description'],
             'activity_type_id' => (int) $event['activity_type_id'],
             'status'           => $event['status'],
-            'visibility'       => $event['visibility'],
             'delay_minutes'    => (int) $event['delay_minutes'],
             'planned_start_at' => $event['planned_start_at'],
             'created_at'       => $event['created_at'],

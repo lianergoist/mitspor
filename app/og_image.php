@@ -9,7 +9,9 @@ require_once __DIR__ . '/route_groups.php';
 require_once __DIR__ . '/markers.php';
 
 /**
- * Automatisk genererede delingsbilleder (Open Graph) for offentlige ruter.
+ * Automatisk genererede delingsbilleder (Open Graph). Alle ruter er nu
+ * private, så der laves ikke længere billeder (se og_load_public_route());
+ * koden rydder kun gamle billeder op.
  *
  * Billedet er 1200x630 px: øverst et kort (OSM-tiles fra egen tile-cache)
  * med ruten tegnet ovenpå, nederst en bjælke med titel, aktivitet,
@@ -691,30 +693,13 @@ function gpx_full_path_safe(string $relativePath): ?string
 // ---------------------------------------------------------------------
 
 /**
- * Henter de felter, der skal bruges til at tegne billedet, men KUN hvis
- * ruten er aktiv og offentlig. Bruges af både og-image.php og hooks her.
+ * Rutens felter til et kortbillede. Alle ruter er private, så der laves
+ * ikke længere kortbilleder af ruter: altid null (og-image.php viser det
+ * generiske MitSpor-billede, og og_refresh() sletter gamle billeder).
  */
 function og_load_public_route(PDO $pdo, string $publicId): ?array
 {
-    if (!preg_match('/^[0-9]{8}$/', $publicId)) {
-        return null;
-    }
-    $stmt = $pdo->prepare(
-        "SELECT r.public_id, r.title, r.updated_at, r.gpx_file_path,
-                r.distance_meters, r.elevation_gain_meters,
-                a.name_da AS activity_name,
-                COALESCE(r.marker_icon, a.icon_filename) AS activity_icon
-         FROM routes r
-         JOIN activity_types a ON a.id = r.activity_type_id
-         WHERE r.public_id = :public_id
-           AND r.status = 'active'
-           AND r.visibility = 'public'
-         LIMIT 1"
-    );
-    $stmt->execute(['public_id' => $publicId]);
-    $route = $stmt->fetch();
-
-    return $route ?: null;
+    return null;
 }
 
 /** Slet alle cachede billeder og den forenklede oversigtslinje for én rute. */
@@ -800,27 +785,21 @@ function og_refresh(PDO $pdo, string $publicId): void
 // ---------------------------------------------------------------------
 
 /**
- * Gruppen og dens OFFENTLIGE etaper — eller null, hvis gruppen ikke findes
- * eller ingen af etaperne er offentlige (så må der ikke laves et billede).
+ * Gruppen og dens etaper til et kortbillede. Alle grupper er private, så
+ * der laves ikke længere billeder af dem: altid null (se og_load_public_route()).
  *
  * @return array{group: array, members: array}|null
  */
 function og_load_public_group(PDO $pdo, string $groupPublicId): ?array
 {
-    $group = group_find($pdo, $groupPublicId);
-    if ($group === null) {
-        return null;
-    }
-    $members = group_members($pdo, (int) $group['id'], false);
-
-    return $members ? ['group' => $group, 'members' => $members] : null;
+    return null;
 }
 
 /** Version af gruppens billede: ændres med titel, etaper og designversion. */
 function og_group_version(array $group, array $members): string
 {
     return substr(sha1(implode('|', [
-        OG_RENDER_VERSION, 'group', $group['title'], group_geometry_version($members, false),
+        OG_RENDER_VERSION, 'group', $group['title'], group_geometry_version($members),
     ])), 0, 10);
 }
 
@@ -859,7 +838,7 @@ function og_delete_group_images(string $groupPublicId): void
  * Sti til gruppens færdige billede (fra cache, ellers genereret), eller null.
  * Samme regler som og_get_image(): én generering ad gangen (global fillås).
  *
- * @param array $members  gruppens OFFENTLIGE etaper (group_members(..., false))
+ * @param array $members  gruppens etaper (group_members())
  * @param callable(int,int,int): ?array|null $fetch
  */
 function og_get_group_image(array $group, array $members, ?callable $fetch = null, float $lockWaitSeconds = 8.0): ?string
@@ -898,7 +877,7 @@ function og_get_group_image(array $group, array $members, ?callable $fetch = nul
             return $path;
         }
 
-        $stages = group_geometry($group, $members, false);
+        $stages = group_geometry($group, $members);
         $lines = array_map(static fn(array $st): array => ['points' => $st['points']], $stages);
         $meta = [
             'title'        => $group['title'],

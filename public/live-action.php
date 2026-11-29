@@ -5,8 +5,8 @@ declare(strict_types=1);
 // Handlinger på livesendinger fra kontrolpanelet. Alle er POST med
 // csrf_token og en "action":
 //
-//   save        [event_id], title, description, activity_type_id, visibility,
-//               delay_minutes, planned_start_at, plan, public_notice_ack
+//   save        [event_id], title, description, activity_type_id,
+//               delay_minutes, planned_start_at, plan
 //               -> opretter (uden event_id) eller retter en livesending.
 //               plan: keep | none | route:<id> | group:<id>
 //   finish      event_id               -> afslut livesendingen
@@ -69,7 +69,6 @@ switch ($action) {
             $userId,
             $event,
             $_POST,
-            ($_POST['public_notice_ack'] ?? '') === '1',
             (string) ($_POST['plan'] ?? 'keep')
         );
         if (!$result['success']) {

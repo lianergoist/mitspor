@@ -14,7 +14,7 @@ require_once __DIR__ . '/../app/videoer.php';
 require_once __DIR__ . '/../app/markers.php';
 require_once __DIR__ . '/../app/topbar_menu.php';
 require_once __DIR__ . '/../app/share_link_dialog.php';
-require_once __DIR__ . '/../app/user_share.php';
+require_once __DIR__ . '/../app/access.php';
 
 $publicId = (string) ($_GET['id'] ?? '');
 
@@ -49,15 +49,13 @@ if (isset($_GET['live'])) {
 }
 
 $stmt = $pdo->prepare(
-    "SELECT r.id, r.public_id, r.title, r.description, r.visibility, r.status, r.allow_download, r.route_type,
-            r.distance_meters, r.elevation_gain_meters, r.elevation_loss_meters, r.hide_uploader_name,
+    "SELECT r.id, r.public_id, r.title, r.description, r.status, r.route_type,
+            r.distance_meters, r.elevation_gain_meters, r.elevation_loss_meters,
             r.share_token, r.enabled_data_fields, r.enabled_functions,
             r.updated_at, r.gpx_file_path, r.group_id,
-            r.user_id, a.name_da AS activity_name, COALESCE(r.marker_icon, a.icon_filename) AS activity_icon, r.marker_icon,
-            u.display_name AS uploader_name
+            r.user_id, a.name_da AS activity_name, COALESCE(r.marker_icon, a.icon_filename) AS activity_icon, r.marker_icon
      FROM routes r
      JOIN activity_types a ON a.id = r.activity_type_id
-     JOIN users u ON u.id = r.user_id
      WHERE r.public_id = :public_id
      LIMIT 1"
 );
@@ -66,23 +64,20 @@ $route = $stmt->fetch();
 
 if ($liveEvent !== null) {
     $stmt = $pdo->prepare(
-        'SELECT a.name_da, a.icon_filename, u.display_name
-         FROM activity_types a, users u
-         WHERE a.id = :act AND u.id = :uid'
+        'SELECT a.name_da, a.icon_filename FROM activity_types a WHERE a.id = :act'
     );
-    $stmt->execute(['act' => $liveEvent['activity_type_id'], 'uid' => $liveEvent['user_id']]);
-    $liveInfo = $stmt->fetch() ?: ['name_da' => '', 'icon_filename' => null, 'display_name' => ''];
+    $stmt->execute(['act' => $liveEvent['activity_type_id']]);
+    $liveInfo = $stmt->fetch() ?: ['name_da' => '', 'icon_filename' => null];
     // En "rute" uden række i routes: kun de felter, siden bruger.
     $route = [
         'id' => 0, 'public_id' => '', 'title' => live_stage_name($liveEvent, $liveStage),
-        'description' => $liveEvent['description'], 'visibility' => $liveEvent['visibility'],
-        'status' => 'active', 'allow_download' => 0, 'route_type' => 'spor',
+        'description' => $liveEvent['description'],
+        'status' => 'active', 'route_type' => 'spor',
         'distance_meters' => 0, 'elevation_gain_meters' => 0, 'elevation_loss_meters' => 0,
-        'hide_uploader_name' => 0, 'share_token' => null, 'enabled_data_fields' => null,
+        'share_token' => null, 'enabled_data_fields' => null,
         'enabled_functions' => null, 'updated_at' => null, 'gpx_file_path' => '', 'group_id' => null,
         'user_id' => $liveEvent['user_id'], 'activity_name' => $liveInfo['name_da'],
         'activity_icon' => $liveInfo['icon_filename'], 'marker_icon' => null,
-        'uploader_name' => $liveInfo['display_name'],
     ];
 }
 
@@ -132,34 +127,36 @@ if ($loggedIn && current_user((int) $_SESSION['user_id']) === null) {
     $loggedIn = false;
 }
 
+// Adgang (app/access.php): ejeren, rutens nøgle (&share=), ejerens "Del
+// alle mine ruter"-link eller gruppens link. En live-etape er tjekket ovenfor.
 $shareToken = (string) ($_GET['share'] ?? '');
-$hasValidShareToken = $route['share_token'] !== null
-    && $shareToken !== ''
-    && hash_equals($route['share_token'], $shareToken);
-
-// Adgang via ejerens "Del alle mine ruter"-link (gemt i sessionen).
-$hasUserShare = !$isOwner && $liveEvent === null && user_share_grants($pdo, (int) $route['user_id']);
-
-if ($route['visibility'] === 'private' && !$isOwner && !$hasValidShareToken && !$hasUserShare && $liveEvent === null) {
-    http_response_code(403);
-    simple_message_page('Ingen adgang', 'Denne rute er privat.');
-    exit;
+$hasValidShareToken = false;
+if ($liveEvent === null) {
+    $access = route_viewer_access($pdo, $route, $loggedIn ? (int) $_SESSION['user_id'] : null, $shareToken);
+    if (!$access['ok']) {
+        http_response_code(403);
+        simple_message_page('Ingen adgang', 'Denne rute er privat. Du skal have et link fra ejeren for at se den.');
+        exit;
+    }
+    $hasValidShareToken = $access['by_token'];
 }
 
-// Hører ruten til en gruppe (etape-tur)? Så vises forrige/næste etape —
-// kun blandt de etaper, den besøgende må se (private springes over).
-$groupContext = $route['group_id'] !== null
-    ? group_context_for_route($pdo, (int) $route['group_id'], (int) $route['id'], $isOwner || $hasUserShare)
-    : null;
+// Hører ruten til en gruppe (etape-tur)? Så vises forrige/næste etape, men
+// kun for dem, der må se hele gruppen (ikke ved et link til én etape).
+$groupContext = null;
+if ($route['group_id'] !== null && $liveEvent === null) {
+    $routeGroup = group_find_by_id($pdo, (int) $route['group_id']);
+    if ($routeGroup !== null && group_viewer_can_see($pdo, $routeGroup, $loggedIn ? (int) $_SESSION['user_id'] : null, '')) {
+        $groupContext = group_context_for_route($pdo, (int) $route['group_id'], (int) $route['id']);
+    }
+}
 
 $gpxUrl = 'route-file.php?id=' . urlencode($route['public_id']) . '&mode=view'
     . ($hasValidShareToken ? '&share=' . urlencode($shareToken) : '');
-$canDownload = $isOwner || $route['allow_download'];
-// Del-link (hemmelig nøgle) findes kun til private ruter.
-$canShareLink = $isOwner && $liveEvent === null && $route['visibility'] === 'private';
-// Offentlige ruter: "Del link" viser sidens adresse til alle besøgende
-// (i appen er der ingen adresselinje at kopiere fra).
-$canSharePublic = $liveEvent === null && $route['visibility'] === 'public';
+// Alle, der må se ruten, må hente GPX-filen.
+$canDownload = true;
+// Del-link (hemmelig nøgle): kun ejeren kan lave og sende det.
+$canShareLink = $isOwner && $liveEvent === null;
 $liveUrl = null;
 if ($liveEvent !== null) {
     $liveQuery = '?id=' . urlencode($liveEvent['public_id']) . ($liveKey !== '' ? '&k=' . urlencode($liveKey) : '');
@@ -175,10 +172,10 @@ if (!empty($route['description'])) {
 }
 $routeCanonicalUrl = APP_BASE_URL . '/route-view.php?id=' . urlencode($route['public_id']);
 // og:url skal give adgang til siden. Facebook og Messenger åbner og:url, når
-// et link deles, så et del-link til en privat rute skal beholde share-nøglen
-// (ellers svarer siden 403).
+// et link deles, så et del-link skal beholde share-nøglen (ellers svarer
+// siden 403).
 // En igangværende live-etape har ingen rute-id; dens adresse er
-// ?live=…&etape=… og, ved en ikke-offentlig livesending, nøglen k.
+// ?live=…&etape=… og nøglen k.
 if ($liveEvent !== null) {
     $routeOgUrl = APP_BASE_URL . '/route-view.php?live=' . urlencode($liveEvent['public_id'])
         . '&etape=' . (int) $liveStage['position']
@@ -188,20 +185,11 @@ if ($liveEvent !== null) {
         . ($hasValidShareToken ? '&share=' . urlencode($shareToken) : '');
 }
 
-// Delingsbillede: offentlige ruter får et automatisk genereret kortbillede
-// (public/og-image.php). Private ruter — også via delelink — får det
-// generiske MitSpor-billede, så et privat spor aldrig ender som et cachet
-// forhåndsvisningsbillede hos Facebook m.fl.
-if ($route['visibility'] === 'public' && $liveEvent === null) {
-    $ogImageUrl  = APP_BASE_URL . '/og-image.php?id=' . urlencode($route['public_id'])
-        . '&v=' . og_route_version($route);
-    $ogImageType = 'image/jpeg';
-    $ogImageAlt  = 'Kort over ruten "' . $route['title'] . '"';
-} else {
-    $ogImageUrl  = APP_BASE_URL . '/grafik/mitspor_full.jpg?v=5';
-    $ogImageType = 'image/jpeg';
-    $ogImageAlt  = 'MitSpor – del dine ture på et kort';
-}
+// Delingsbillede: altid det generiske MitSpor-billede, så et privat spor
+// aldrig ender som et cachet forhåndsvisningsbillede hos Facebook m.fl.
+$ogImageUrl  = APP_BASE_URL . '/grafik/mitspor_full.jpg?v=5';
+$ogImageType = 'image/jpeg';
+$ogImageAlt  = 'MitSpor – del dine ture på et kort';
 ?>
 <!DOCTYPE html>
 <html lang="da">
@@ -213,11 +201,7 @@ if ($route['visibility'] === 'public' && $liveEvent === null) {
     <title><?= htmlspecialchars($route['title'], ENT_QUOTES, 'UTF-8') ?></title>
 
     <meta name="description" content="<?= htmlspecialchars($seoDescription, ENT_QUOTES, 'UTF-8') ?>">
-    <?php if ($route['visibility'] === 'private' || $liveEvent !== null): ?>
     <meta name="robots" content="noindex, nofollow">
-    <?php else: ?>
-    <link rel="canonical" href="<?= htmlspecialchars($routeCanonicalUrl, ENT_QUOTES, 'UTF-8') ?>">
-    <?php endif; ?>
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="MitSpor">
     <meta property="og:title" content="<?= htmlspecialchars($route['title'], ENT_QUOTES, 'UTF-8') ?>">
@@ -327,12 +311,9 @@ if ($route['visibility'] === 'public' && $liveEvent === null) {
         .desc-toggle[hidden] { display: none; }
         .stats-toggle-label { display: none; }
         .meta-line { display: block; }
-        /* "Uploadet af" på sin egen linje, afkortet med "…" hvis navnet er langt. */
-        .meta-uploader { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         /* "Vis min position" (assets/min-position.js): samme størrelse som zoomknapperne, blå når den er slået til. */
         .min-position a { display: flex; align-items: center; justify-content: center; color: var(--text-2); }
         .min-position a.min-position-aktiv { color: #ffffff; background: #2563eb; }
-        .meta-sep-uploader { display: none; }
         /* Knapperne i topbaren ligger i en flex-række på ALLE skærmbredder. Uden den er
            beholderen en almindelig blok med inline-knapper, som linjes op efter tekstens
            grundlinje — og en knap med et ikon forrest (SVG har ingen tekstgrundlinje)
@@ -391,8 +372,8 @@ if ($route['visibility'] === 'public' && $liveEvent === null) {
             .info-title-row { margin: 0; }
             .info-title-row h1 { flex: 1 1 auto; line-height: 1.3; }
 
-            /* Sammenfoldet: titlen, uploaderen og de to afstande; udfoldet
-               type · synlighed · uploader på én linje. Resten hører til "mere"-delen. */
+            /* Sammenfoldet: titlen og de to afstande; udfoldet også typen.
+               Resten hører til "mere"-delen. */
             .info-panel .meta-line {
                 display: flex;
                 align-items: baseline;
@@ -400,14 +381,9 @@ if ($route['visibility'] === 'public' && $liveEvent === null) {
                 white-space: nowrap;
                 margin: 0 0 3px;
             }
-            .meta-type, .meta-vis, .meta-sep, .meta-sep-uploader { flex: 0 0 auto; }
-            .meta-sep-uploader { display: inline; }
-            /* Type og offentlig/privat vises kun udfoldet; sammenfoldet står
-               "Uploadet af" alene (og linjen forsvinder, hvis den ikke vises). */
-            .info-panel:not(.info-expanded) :is(.meta-type, .meta-vis, .meta-sep, .meta-sep-uploader) { display: none; }
-            .info-panel:not(.info-expanded) .meta-line:not(:has(.meta-uploader)) { display: none; }
-            /* Er der ikke plads til hele uploader-navnet, afkortes det med "…". */
-            .meta-uploader { flex: 0 1 auto; min-width: 0; }
+            .meta-type { flex: 0 0 auto; }
+            /* Typen vises kun udfoldet; sammenfoldet forsvinder linjen. */
+            .info-panel:not(.info-expanded) .meta-line { display: none; }
             .info-panel .route-description,
             .info-panel.info-expanded .route-description { margin: 2px 0 4px; }
 
@@ -481,17 +457,13 @@ if ($route['visibility'] === 'public' && $liveEvent === null) {
                 <button type="button" id="btn-open-login" class="btn" title="Log ind" aria-label="Log ind"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/><path d="M22 11h-6"/><path d="M19 8l-3 3 3 3"/></svg><span class="btn-label">Log ind</span></button>
             <?php endif; ?>
             <?php
-            // Menuen: Åbn i editor (ejeren), Del link (ejeren af en privat rute:
-            // hemmeligt link; offentlig rute: alle får sidens adresse),
-            // Download GPX (når det er tilladt), Hjælp.
+            // Menuen: Åbn i editor og Del link (ejeren), Download GPX, Hjælp.
             $menuItems = [];
             if ($isOwner && $liveEvent === null) {
                 $menuItems[] = ['href' => 'editor/?route=' . $route['public_id'], 'label' => 'Åbn i editor'];
             }
             if ($canShareLink) {
                 $menuItems[] = ['id' => 'btn-open-share-link', 'label' => 'Del link'];
-            } elseif ($canSharePublic) {
-                $menuItems[] = ['id' => 'btn-open-public-link', 'label' => 'Del link'];
             }
             if ($canDownload) {
                 $menuItems[] = ['href' => gpx_download_url($route['public_id'], $hasValidShareToken ? $shareToken : ''), 'label' => 'Download GPX'];
@@ -545,14 +517,6 @@ if ($route['visibility'] === 'public' && $liveEvent === null) {
 
         <div class="meta meta-line">
             <span class="meta-type"><?= htmlspecialchars($route['activity_name'], ENT_QUOTES, 'UTF-8') ?></span>
-            <span class="meta-sep">&middot;</span>
-            <span class="meta-vis"><?= $route['visibility'] === 'public' ? 'offentlig' : 'privat' ?></span>
-            <?php // Uploaderen vises kun på offentlige ruter (ikke på private/del-link). ?>
-            <?php if ($route['visibility'] === 'public' && !$route['hide_uploader_name']): ?>
-                <span class="meta-sep-uploader">&middot;</span>
-                <?php // Navnet linker til uploaderens andre offentlige ruter (uploader-routes.php). ?>
-                <span class="meta-uploader">Uploadet af: <?php if ($liveEvent === null): ?><a href="uploader-routes.php?route=<?= htmlspecialchars($route['public_id'], ENT_QUOTES, 'UTF-8') ?>" title="Andre ruter fra <?= htmlspecialchars($route['uploader_name'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($route['uploader_name'], ENT_QUOTES, 'UTF-8') ?></a><?php else: ?><?= htmlspecialchars($route['uploader_name'], ENT_QUOTES, 'UTF-8') ?><?php endif; ?></span>
-            <?php endif; ?>
         </div>
 
         <div class="stats-row">
@@ -587,20 +551,16 @@ if ($route['visibility'] === 'public' && $liveEvent === null) {
             </ul>
             <p>Knapperne under kortet (<strong>◀◀ ◀ ▶ ▶▶</strong>) lader dig bevæge dig punkt for punkt eller i spring på 1/25 af ruten (højst 25 klik fra start til slut) langs ruten — den blå/farvede markør følger med. Indeholder filen data til det (fx højde, puls, kadence eller watt), og ejeren har slået det til, vises en graf nederst på siden fra start. Du kan skjule og vise den igen med <strong>Grafer</strong>-knappen øverst — findes der data til flere typer, skifter du mellem dem med fanebladene øverst i grafen.</p>
             <p>Knappen med sigtekornet over zoomknapperne viser, hvor du er, som en blå prik på kortet. Tryk igen for at skjule den. Din placering bliver på din telefon eller computer.</p>
-            <p>Pilen øverst til venstre tager dig tilbage til det, du kom fra. <strong>Download GPX</strong> i menuen (☰) henter rutens GPX-fil, når ejeren har tilladt det.</p>
-            <p>Er ruten <strong>offentlig</strong>, kan alle se den; er den <strong>privat</strong>, kræver det enten at du er ejeren, eller at du har et gyldigt del-link.</p>
+            <p>Pilen øverst til venstre tager dig tilbage til det, du kom fra. <strong>Download GPX</strong> i menuen (☰) henter rutens GPX-fil.</p>
+            <p>Alle ruter er private. Kun ejeren og dem, der har fået et link fra ejeren, kan se dem.</p>
             <?php if ($isOwner): ?>
                 <p><strong>Som ejer</strong> kan du vælge <strong>Åbn i editor</strong> i menuen (☰) for at rette ruten (punkter, waypoints og billeder). Hvad siden viser — højdeprofil, hastighed, puls m.m. — vælger du i kontrolpanelet under <strong>Visning af datafelter</strong>.</p>
-            <?php endif; ?>
-            <?php if ($route['visibility'] === 'public' && !$route['hide_uploader_name'] && $liveEvent === null): ?>
-                <p><a href="uploader-routes.php?route=<?= htmlspecialchars($route['public_id'], ENT_QUOTES, 'UTF-8') ?>">Andre ruter fra denne bruger</a></p>
             <?php endif; ?>
         </div>
     </dialog>
 
     <?= about_dialog() ?>
     <?= $canShareLink ? share_link_dialog() : '' ?>
-    <?= $canSharePublic ? public_link_dialog($routeCanonicalUrl, 'Alle kan se denne rute. Send linket til dem, du vil vise den.') : '' ?>
 
     <div id="map"></div>
 
@@ -1312,12 +1272,12 @@ if ($route['visibility'] === 'public' && $liveEvent === null) {
         return Math.round(n * 10) / 10;
     }
 
-    // Sammenfoldet viser boksen titel, type/synlighed, uploader og de to
+    // Sammenfoldet viser boksen titel og de to
     // afstande. Resten (beskrivelse, øvrige felter) foldes ud via det lille
     // ▾-ikon til højre for titlen. Udfoldet vokser boksen med indholdet, men
     // aldrig ud af skærmen — er der mere, kan den scrolles.
     // Mobil: panelet under topbaren viser det samme sammenfoldet, men
-    // aktivitet og offentlig/privat hører altid til "mere"-delen (se CSS),
+    // aktiviteten hører altid til "mere"-delen (se CSS),
     // så knappen vises altid dér. Etape-knapperne vises altid.
     function applyStatsFolding() {
         var STATS_VISIBLE_BY_DEFAULT = 2; // afstand ialt + afstand fra start
@@ -1833,12 +1793,8 @@ if ($route['visibility'] === 'public' && $liveEvent === null) {
 </script>
 
 <script src="assets/topbar-menu.js?v=1"></script>
-<?php if ($canSharePublic): ?>
-<script>document.getElementById('btn-open-public-link').setAttribute('data-open-public-link', '');</script>
-<script src="assets/del-offentlig.js?v=1"></script>
-<?php endif; ?>
 <?php if ($canShareLink): ?>
-<script src="assets/del-link.js?v=1"></script>
+<script src="assets/del-link.js?v=2"></script>
 <script>
     document.getElementById('btn-open-share-link').addEventListener('click', function () {
         MitSporDelLink.aabn(<?= json_encode($route['public_id']) ?>, <?= json_encode($route['title'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>);

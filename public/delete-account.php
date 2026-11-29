@@ -76,7 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <ul>
             <li>Alle dine <?= $activeRouteCount ?> rute(r) slettes, inklusiv GPX-filerne.</li>
             <li>Alle dine uploadede billeder slettes.</li>
-            <li>Alle der har et link til en af dine tidligere offentlige ruter vil se en besked om, at ruten er slettet.</li>
+            <li>Alle der har et link til en af dine ruter vil se en besked om, at ruten er slettet.</li>
             <li>Din e-mailadresse frigives, så den kan bruges til at oprette en ny konto senere, hvis du ønsker det.</li>
         </ul>
 

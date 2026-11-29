@@ -29,9 +29,10 @@ if ($loggedIn) {
     }
 }
 
-// ?mine=1 viser den indloggede brugers egne ruter (også private) i stedet
-// for alle offentlige.
-$mine = isset($_GET['mine']);
+// Kortet viser den indloggede brugers egne ruter (?mine=1, eller uden
+// parametre) eller ruterne bag et "Del alle mine ruter"-link (?alle=).
+// Der er ingen offentlige ruter, så en gæst uden link skal logge ind.
+$mine = true;
 
 $pdo = get_db();
 
@@ -50,8 +51,6 @@ if ($alleToken !== '') {
     user_share_remember($alleOwner['id'], $alleToken);
     $mine = false;
 }
-$ownerScope = $mine || $alleOwner !== null;
-
 if ($mine && !$loggedIn) {
     header('Location: /?showLogin=1');
     exit;
@@ -71,11 +70,9 @@ $sql =
 if ($alleOwner !== null) {
     $stmt = $pdo->prepare($sql . 'r.user_id = :uid');
     $stmt->execute(['uid' => $alleOwner['id']]);
-} elseif ($mine) {
+} else {
     $stmt = $pdo->prepare($sql . 'r.user_id = :uid');
     $stmt->execute(['uid' => (int) $_SESSION['user_id']]);
-} else {
-    $stmt = $pdo->query($sql . "r.visibility = 'public'");
 }
 // Etaper i en gruppe (fx en 14-dages tur) vises som ÉN post på kortet.
 $publicRoutes = group_collapse_overview($stmt->fetchAll());
@@ -87,15 +84,9 @@ $publicRoutes = group_collapse_overview($stmt->fetchAll());
     <link rel="icon" type="image/svg+xml" href="/grafik/favicon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="/grafik/favicon-32.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title><?= $alleOwner !== null
-        ? htmlspecialchars($alleOwner['display_name'], ENT_QUOTES, 'UTF-8') . 's ruter – MitSpor'
-        : ($mine ? 'Mine ruter – MitSpor' : 'Offentlige ruter – MitSpor') ?></title>
+    <title><?= $alleOwner !== null ? 'Delte ruter – MitSpor' : 'Mine ruter – MitSpor' ?></title>
 
-    <meta name="description" content="Alle offentlige ruter og spor på MitSpor, til vands og til lands.">
-    <link rel="canonical" href="<?= APP_BASE_URL ?>/kort.php">
-<?php if ($ownerScope): ?>
     <meta name="robots" content="noindex, nofollow">
-<?php endif; ?>
 <?php if ($alleOwner !== null): ?>
     <meta name="referrer" content="same-origin">
 <?php endif; ?>
@@ -124,7 +115,7 @@ $publicRoutes = group_collapse_overview($stmt->fetchAll());
 
         <div class="topbar-filters">
             <?php if ($alleOwner !== null): ?>
-            <strong class="kort-titel"><?= htmlspecialchars($alleOwner['display_name'], ENT_QUOTES, 'UTF-8') ?>s ruter</strong>
+            <strong class="kort-titel">Delte ruter</strong>
             <?php elseif ($mine): ?>
             <strong class="kort-titel">Mine ruter</strong>
             <?php endif; ?>
@@ -133,10 +124,6 @@ $publicRoutes = group_collapse_overview($stmt->fetchAll());
                 <button type="button" class="segmented-btn" data-filter="category:water">Ruter på vand</button>
                 <button type="button" class="segmented-btn" data-filter="category:land">Ruter på land</button>
             </div>
-            <?php if (!$ownerScope): ?>
-            <input type="text" id="route-search" placeholder="Søg i offentlige ruter...">
-            <button type="button" id="btn-toggle-search" class="search-toggle-btn" aria-label="Søg i offentlige ruter" title="Søg i offentlige ruter"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg></button>
-            <?php endif; ?>
         </div>
 
         <div class="topbar-actions">
@@ -162,11 +149,6 @@ $publicRoutes = group_collapse_overview($stmt->fetchAll());
             Du har ingen ruter endnu. <a href="/editor/?new=1">Tegn en rute</a>, eller upload et GPX-spor i <a href="/dashboard.php">kontrolpanelet</a>.
         </div>
     <?php endif; ?>
-
-    <div id="search-results-panel" class="map-overlay-panel" style="top: calc(var(--topbar-height, 58px) + 8px); left: 12px; right: 12px; max-height: calc(100% - var(--topbar-height, 58px) - 24px); overflow-y: auto; padding: 14px 16px;" hidden>
-        <div id="search-results-header" style="font-size: 13px; color: var(--text-muted); margin-bottom: 8px;"></div>
-        <ul id="search-results-list" class="route-list"></ul>
-    </div>
 
     <div id="map"></div>
 
@@ -374,7 +356,7 @@ $publicRoutes = group_collapse_overview($stmt->fetchAll());
                             } else if (pending[id]) {
                                 lineWait[key] = Date.now() + 1500;   // endnu ikke beregnet — prøv igen om lidt
                             } else {
-                                lineWait[key] = Infinity;            // findes ikke som offentlig linje
+                                lineWait[key] = Infinity;            // findes ikke (eller ingen adgang)
                             }
                         });
                         if (data.pending && data.pending.length) {
@@ -496,14 +478,13 @@ $publicRoutes = group_collapse_overview($stmt->fetchAll());
             activeFilterLabel = btn.textContent;
 
             renderRoutes(activeFilterValue);
-            if (searchInput && searchInput.value.trim().length >= 2) performSearch();
         });
     });
 
     // ---------- Topbarens højde ----------
     // Topbaren ligger oven på kortet og er en, to eller tre linjer høj
-    // (filterknapper og åbent søgefelt på mobil og tablet). Søgeresultaterne
-    // og andre bokse lægges lige under den via --topbar-height.
+    // (filterknapper på mobil og tablet). Andre bokse lægges lige under den
+    // via --topbar-height.
     var indexTopbar = document.getElementById('index-topbar');
     var mapPage = document.querySelector('.map-page');
     function syncTopbarHeight() {
@@ -515,92 +496,6 @@ $publicRoutes = group_collapse_overview($stmt->fetchAll());
     } else {
         window.addEventListener('resize', syncTopbarHeight);
     }
-
-    // ---------- Søgning (kun i de offentlige ruter) ----------
-    var searchInput = document.getElementById('route-search');
-    if (!searchInput) return;
-    var resultsPanel = document.getElementById('search-results-panel');
-    var resultsHeader = document.getElementById('search-results-header');
-    var resultsList = document.getElementById('search-results-list');
-    var searchDebounceTimer = null;
-
-    // På mobil er søgefeltet skjult som udgangspunkt — søge-ikonet
-    // åbner (og fokuserer) det ved klik.
-    var btnToggleSearch = document.getElementById('btn-toggle-search');
-    if (btnToggleSearch) {
-        btnToggleSearch.addEventListener('click', function () {
-            searchInput.classList.toggle('search-open');
-            syncTopbarHeight(); // til browsere uden ResizeObserver
-            if (searchInput.classList.contains('search-open')) {
-                searchInput.focus();
-            }
-        });
-    }
-
-    function escapeHtml(s) {
-        return String(s).replace(/[&<>"']/g, function (c) {
-            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-        });
-    }
-
-    function currentFilterParams() {
-        if (activeFilterValue.indexOf('category:') === 0) return { category: activeFilterValue.slice(9) };
-        return {};
-    }
-
-    function filterLabel() {
-        return activeFilterLabel;
-    }
-
-    function renderSearchResults(results, q) {
-        resultsPanel.hidden = false;
-
-        if (results.length === 0) {
-            var suggestion = activeFilterValue.indexOf('category:') === 0
-                ? ' Prøv at vælge "Alle" i stedet.'
-                : '';
-            resultsHeader.textContent = 'Ingen resultater for "' + q + '" (' + filterLabel() + ').' + suggestion;
-            resultsList.innerHTML = '';
-            return;
-        }
-
-        resultsHeader.textContent = results.length + ' resultat(er) for "' + q + '" (' + filterLabel() + ')';
-        resultsList.innerHTML = results.map(function (r) {
-            if (r.type === 'group') {
-                return '<li><div>' +
-                    '<a class="route-title" href="/group-view.php?id=' + encodeURIComponent(r.public_id) + '">' + escapeHtml(r.title) + '</a>' +
-                    '<span class="route-visibility">' + r.stages + ' etaper &middot; ' + (r.distance_meters / 1000).toFixed(1) + ' km</span>' +
-                    '</div></li>';
-            }
-            return '<li><div>' +
-                '<a class="route-title" href="/route-view.php?id=' + encodeURIComponent(r.public_id) + '">' + escapeHtml(r.title) + '</a>' +
-                '<span class="route-visibility">' + escapeHtml(r.activity_name) + ' &middot; ' + (r.distance_meters / 1000).toFixed(1) + ' km</span>' +
-                '</div></li>';
-        }).join('');
-    }
-
-    function performSearch() {
-        var q = searchInput.value.trim();
-        if (q.length < 2) {
-            resultsPanel.hidden = true;
-            return;
-        }
-
-        var params = Object.assign({ q: q }, currentFilterParams());
-        fetch('/search-routes.php?' + new URLSearchParams(params))
-            .then(function (res) { return res.json(); })
-            .then(function (data) { renderSearchResults(data.results || [], q); })
-            .catch(function () {
-                resultsPanel.hidden = false;
-                resultsHeader.textContent = 'Der skete en fejl under søgningen. Prøv igen.';
-                resultsList.innerHTML = '';
-            });
-    }
-
-    searchInput.addEventListener('input', function () {
-        clearTimeout(searchDebounceTimer);
-        searchDebounceTimer = setTimeout(performSearch, 300);
-    });
 })();
 
 </script>

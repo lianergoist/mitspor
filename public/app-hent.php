@@ -21,7 +21,8 @@ if (!app_can_fetch_files() || ($type === 'gruppe' && !app_can_fetch_groups())) {
     if ($type === 'export') {
         $url = '/export-data.php';
     } elseif ($type === 'gruppe') {
-        $url = '/group-file.php?id=' . rawurlencode($publicId);
+        $url = '/group-file.php?id=' . rawurlencode($publicId)
+            . ($shareToken !== '' ? '&share=' . rawurlencode($shareToken) : '');
     } else {
         $url = '/route-file.php?id=' . rawurlencode($publicId) . '&mode=download'
             . ($shareToken !== '' ? '&share=' . rawurlencode($shareToken) : '');

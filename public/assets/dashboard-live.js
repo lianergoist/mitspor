@@ -15,12 +15,7 @@
     var planSelect = document.getElementById("live-edit-plan");
     var planKeep = document.getElementById("live-edit-plan-keep");
     var planHint = document.getElementById("live-edit-plan-hint");
-    var visPrivate = document.getElementById("live-vis-private");
-    var visPublic = document.getElementById("live-vis-public");
-    var visNotice = document.getElementById("live-vis-notice");
-    var visAck = document.getElementById("live-vis-ack");
     var csrfToken = form.querySelector('input[name="csrf_token"]').value;
-    var wasPublic = false;
 
     function showErrors(box, errors) {
         box.innerHTML = "";
@@ -43,16 +38,6 @@
         });
     }
 
-    // Advarslen skal kun krydses af, når livesendingen bliver offentlig.
-    function updateNotice() {
-        var show = visPublic.checked && !wasPublic;
-        visNotice.hidden = !show;
-        visAck.required = show;
-        if (!show) visAck.checked = false;
-    }
-    visPrivate.addEventListener("change", updateNotice);
-    visPublic.addEventListener("change", updateNotice);
-
     // Tom data-live-edit = ny livesending; ellers JSON med de nuværende værdier.
     document.querySelectorAll("[data-live-edit]").forEach(function (btn) {
         btn.addEventListener("click", function () {
@@ -70,10 +55,6 @@
                 document.getElementById("live-edit-delay").value = String(ev.delay_minutes);
                 document.getElementById("live-edit-start").value = ev.planned_start_at;
             }
-            wasPublic = !!ev && ev.visibility === "public";
-            (wasPublic ? visPublic : visPrivate).checked = true;
-            updateNotice();
-
             // En ny livesending har ingen plan at beholde, og en afsluttet kan ikke få ny.
             planKeep.hidden = !ev;
             planKeep.disabled = !ev;

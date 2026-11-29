@@ -5,16 +5,14 @@ require_once __DIR__ . '/gpx.php';
 require_once __DIR__ . '/image_links.php';
 require_once __DIR__ . '/route_groups.php';
 require_once __DIR__ . '/route_file.php';
-require_once __DIR__ . '/user_share.php';
+require_once __DIR__ . '/access.php';
 
 /*
  * Download af en hel gruppe som én GPX-fil: én <trk> (eller <rte>) pr.
  * etape med etapens titel som navn, og waypoints fra alle etaper.
  *
- * Adgang: ejeren får alle etaper. Andre ser kun de offentlige etaper og får
- * kun dem, der må downloades (allow_download). De øvrige udelades, og siden
- * fortæller hvor mange. Private etaper tælles ikke med for andre end ejeren,
- * så antallet ikke afslører dem.
+ * Adgang: den, der må se gruppen (group_viewer_can_see() i app/access.php),
+ * får alle etaper.
  *
  * Billedlinks følger samme regel som route_file_send(): ejeren beholder sine
  * egne, andre får ingen.
@@ -23,28 +21,19 @@ require_once __DIR__ . '/user_share.php';
 const GPX_NS_11 = 'http://www.topografix.com/GPX/1/1';
 
 /**
- * Hvilke af gruppens etaper må den besøgende downloade?
+ * Etaperne i den samlede fil, med etapenummer (pladsen i gruppen).
  *
- * @param list<array> $members de etaper, den besøgende kan se:
- *                             group_members($pdo, $groupId, $isOwner)
- * @return array{included: list<array>, skipped: int} included: dem, der
- *         kommer med i filen; skipped: synlige etaper, der ikke kommer med
+ * @param list<array> $members fra group_members()
+ * @return list<array>
  */
-function group_download_plan(array $members, bool $isOwner): array
+function group_download_plan(array $members): array
 {
-    // Etapenummeret er pladsen i gruppen (som på gruppesiden), også når
-    // nogle etaper udelades.
     $included = [];
     foreach (array_values($members) as $i => $m) {
-        if ($isOwner || (int) $m['allow_download'] === 1) {
-            $included[] = $m + ['stage_number' => $i + 1];
-        }
+        $included[] = $m + ['stage_number' => $i + 1];
     }
 
-    return [
-        'included' => $included,
-        'skipped'  => count($members) - count($included),
-    ];
+    return $included;
 }
 
 /**
@@ -182,12 +171,12 @@ function group_file_build(array $group, array $included, bool $isOwner): ?string
  * session) og api/v1/group-file.php (appen, med token), så reglerne kun
  * står ét sted.
  *
- * @param int|null $viewerId den indloggede bruger (session eller token), ellers null
+ * @param int|null $viewerId   den indloggede bruger (session eller token), ellers null
+ * @param string   $shareToken gruppens delingsnøgle fra URL'en ('' hvis intet)
  * @return array{status: int, group: ?array, included: list<array>, is_owner: bool}
- *         status 200, ellers 404 (findes ikke / intet synligt) eller 403
- *         (ingen etaper må downloades)
+ *         status 200, ellers 404 (findes ikke, ingen adgang eller ingen etaper)
  */
-function group_file_find(PDO $pdo, string $publicId, ?int $viewerId): array
+function group_file_find(PDO $pdo, string $publicId, ?int $viewerId, string $shareToken = ''): array
 {
     $none = ['status' => 404, 'group' => null, 'included' => [], 'is_owner' => false];
 
@@ -197,22 +186,16 @@ function group_file_find(PDO $pdo, string $publicId, ?int $viewerId): array
     }
     $isOwner = $viewerId !== null && $viewerId === (int) $group['user_id'];
 
-    // Samme regel som group-view.php: en gruppe uden synlige etaper findes
-    // ikke for andre end ejeren.
-    // Et "Del alle mine ruter"-link giver adgang til de private etaper, men
-    // download følger stadig hver etapes allow_download.
-    $seeAll = $isOwner || user_share_grants($pdo, (int) $group['user_id']);
-    $members = group_members($pdo, (int) $group['id'], $seeAll);
+    // Samme regel som group-view.php: uden adgang findes gruppen ikke.
+    if (!group_viewer_can_see($pdo, $group, $viewerId, $shareToken)) {
+        return $none;
+    }
+    $members = group_members($pdo, (int) $group['id']);
     if ($members === []) {
         return $none;
     }
 
-    $plan = group_download_plan($members, $isOwner);
-    if ($plan['included'] === []) {
-        return ['status' => 403, 'group' => $group, 'included' => [], 'is_owner' => $isOwner];
-    }
-
-    return ['status' => 200, 'group' => $group, 'included' => $plan['included'], 'is_owner' => $isOwner];
+    return ['status' => 200, 'group' => $group, 'included' => group_download_plan($members), 'is_owner' => $isOwner];
 }
 
 /**

@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/gpx.php';
 require_once __DIR__ . '/image_links.php';
-require_once __DIR__ . '/user_share.php';
+require_once __DIR__ . '/access.php';
 
 /*
  * Udlevering af en rutes GPX-fil. Bruges af route-file.php (sitet, med
@@ -17,7 +17,7 @@ require_once __DIR__ . '/user_share.php';
  *
  * @param int|null $viewerId   den indloggede bruger (session eller token), ellers null
  * @param string   $shareToken del-linkets token fra URL'en ('' hvis intet)
- * @param bool     $download   true ved download (kræver ejer eller allow_download)
+ * @param bool     $download   true ved download (alle, der må se ruten, må hente den)
  * @return array{status: int, route: ?array, is_owner: bool} status 200 med
  *         ruten, ellers HTTP-koden der skal svares med (404, 410 eller 403)
  */
@@ -28,7 +28,7 @@ function route_file_find(PDO $pdo, string $publicId, ?int $viewerId, string $sha
     }
 
     $stmt = $pdo->prepare(
-        "SELECT id, user_id, title, visibility, status, allow_download, gpx_file_path, share_token, route_type
+        "SELECT id, user_id, group_id, title, status, gpx_file_path, share_token, route_type
          FROM routes
          WHERE public_id = :public_id
          LIMIT 1"
@@ -50,18 +50,9 @@ function route_file_find(PDO $pdo, string $publicId, ?int $viewerId, string $sha
 
     $isOwner = $viewerId !== null && $viewerId === (int) $route['user_id'];
 
-    $hasValidShareToken = $route['share_token'] !== null
-        && $shareToken !== ''
-        && hash_equals($route['share_token'], $shareToken);
-
-    // "Del alle mine ruter" (app/user_share.php) giver også adgang, men kun
-    // på sitet: API'et har ingen session.
-    if ($route['visibility'] === 'private' && !$isOwner && !$hasValidShareToken
-        && !user_share_grants($pdo, (int) $route['user_id'])) {
-        return ['status' => 403, 'route' => null, 'is_owner' => false];
-    }
-
-    if ($download && !$isOwner && !$route['allow_download']) {
+    // Ejer, rutens nøgle, "Del alle mine ruter" eller gruppens link
+    // (app/access.php). De to sidste kun på sitet: API'et har ingen session.
+    if (!route_viewer_access($pdo, $route, $viewerId, $shareToken)['ok']) {
         return ['status' => 403, 'route' => null, 'is_owner' => false];
     }
 

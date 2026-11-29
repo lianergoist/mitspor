@@ -60,10 +60,6 @@ $result = update_route(
     (string) ($_POST['title'] ?? ''),
     (string) ($_POST['description'] ?? ''),
     (int) ($_POST['activity_type_id'] ?? 0),
-    (string) ($_POST['visibility'] ?? 'private'),
-    isset($_POST['allow_download']) && $_POST['allow_download'] !== '0' && $_POST['allow_download'] !== '',
-    isset($_POST['public_notice_ack']) && $_POST['public_notice_ack'] !== '0' && $_POST['public_notice_ack'] !== '',
-    isset($_POST['hide_uploader_name']) && $_POST['hide_uploader_name'] !== '0' && $_POST['hide_uploader_name'] !== '',
     null,
     (string) ($_POST['route_type'] ?? 'rute')
 );
@@ -72,8 +68,7 @@ if (!$result['success']) {
     json_fail_meta($result['errors']);
 }
 
-// Gemmes efter de øvrige oplysninger. Delingsbilledet laves først, når
-// svaret er sendt (og_refresh), så det får den nye markør med.
+// Gemmes efter de øvrige oplysninger.
 if ($markerIcon !== null) {
     marker_save($pdo, (int) $internalRouteId, (int) $user['id'], $markerIcon);
 } elseif ($existing['marker_icon'] !== null && (int) ($_POST['activity_type_id'] ?? 0) !== (int) $existing['activity_type_id']) {

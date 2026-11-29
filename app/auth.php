@@ -29,7 +29,7 @@ function current_user(int $userId): ?array
 
     $stmt = $pdo->prepare(
         "SELECT id, email, display_name, email_verified_at, storage_quota_bytes,
-                storage_used_bytes, route_quota, public_route_notice_ack_at, is_admin, created_at
+                storage_used_bytes, route_quota, is_admin, created_at
          FROM users
          WHERE id = :id AND status = 'active'
          LIMIT 1"

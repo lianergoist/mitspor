@@ -35,9 +35,9 @@ $activityTypes = $pdo->query(
 )->fetchAll();
 
 $stmt = $pdo->prepare(
-    "SELECT r.public_id, r.title, r.visibility, r.route_type, r.created_at, r.original_gpx_file_path, r.share_token,
+    "SELECT r.public_id, r.title, r.route_type, r.created_at, r.original_gpx_file_path, r.share_token,
             r.group_id, r.group_position, g.public_id AS group_public_id, g.title AS group_title,
-            r.distance_meters, r.allow_download, r.has_time_data, a.name_da AS activity_name,
+            r.distance_meters, r.has_time_data, a.name_da AS activity_name,
             COALESCE(r.marker_icon, a.icon_filename) AS activity_icon, r.marker_icon, a.icon_filename AS activity_marker, r.activity_type_id
      FROM routes r
      LEFT JOIN route_groups g ON g.id = r.group_id
@@ -111,22 +111,22 @@ $liveEvents = live_events_for_dashboard($pdo, $userId);
 
         <p><strong>Rute eller Spor?</strong> Vælg "Spor", hvis filen er optaget med en GPS-enhed og indeholder tidsstempler — så vises tid og hastighed på rutens side. Vælg "Rute", hvis det er en planlagt/tegnet rute — den viser ikke tid, selv hvis filen skulle indeholde tidsstempler.</p>
 
-        <p><strong>Offentlig eller privat?</strong> Offentlige ruter kan findes af alle via søgning og oversigten på forsiden. Private ruter kan kun du se — med mindre du opretter et <strong>del-link</strong> til den enkelte rute (knappen "Del link" blandt rutens værktøjer).</p>
+        <p><strong>Hvem kan se mine ruter?</strong> Alle ruter, spor og grupper er private. Kun du kan se dem, medmindre du opretter et <strong>del-link</strong> (knappen "Del link" blandt rutens eller gruppens værktøjer) og sender det til andre.</p>
 
         <p><strong>Rutens værktøjer:</strong></p>
         <ul>
-            <li><strong>Vis rute på kort</strong> åbner rutens egen side — den, andre ser, hvis ruten er offentlig eller delt med et link.</li>
-            <li><strong>Rediger i GPX-editor</strong> åbner editoren, hvor du flytter punkter og indsætter waypoints med billeder og kommentarer. I editorens menu (☰) finder du også Rediger metadata (titel, beskrivelse, synlighed m.m.), Slet datafelter, Rediger højdedata og Udtynd punkter.</li>
+            <li><strong>Vis rute på kort</strong> åbner rutens egen side — den, andre ser, når du har delt den med et link.</li>
+            <li><strong>Rediger i GPX-editor</strong> åbner editoren, hvor du flytter punkter og indsætter waypoints med billeder og kommentarer. I editorens menu (☰) finder du også Rediger metadata (titel, beskrivelse og type), Slet datafelter, Rediger højdedata og Udtynd punkter.</li>
             <li><strong>Visning af datafelter</strong> vælger, hvad rutens side viser (fx højdeprofil, hastighed og puls).</li>
             <li><strong>Vælg markør</strong> vælger rutens aktivitetstype og det billede, der viser ruten på kortet.</li>
-            <li><strong>Del link</strong> (kun private ruter).</li>
+            <li><strong>Del link</strong> laver et link, så andre kan se ruten uden at logge ind.</li>
             <li><strong>Gendan original fil</strong> vises kun, hvis ruten er blevet udtyndet — den henter den oprindelige, fulde fil tilbage og kasserer ændringer, du har lavet siden.</li>
             <li><strong>Download GPX-fil</strong> og <strong>Slet</strong>.</li>
         </ul>
 
-        <p><strong>Grupper:</strong> En gruppe samler flere ruter (etaper) til én tur, fx en flerdagestur. Sæt kryds ved ruterne i listen og tryk "Gruppér valgte", eller vælg flere GPX-filer på én gang, når du uploader. Under fanen Grupper vælger du en gruppe for at åbne den med "Vis gruppe på kort" eller ændre den med "Rediger gruppe". Der kan du også tilføje og fjerne etaper. Etaperne vises som én tur på forsiden, med "Forrige" og "Næste" på hver etape. Synligheden bestemmer du stadig pr. rute, men under "Rediger gruppe" kan du gøre hele gruppen offentlig eller privat med ét klik.</p>
+        <p><strong>Grupper:</strong> En gruppe samler flere ruter (etaper) til én tur, fx en flerdagestur. Sæt kryds ved ruterne i listen og tryk "Gruppér valgte", eller vælg flere GPX-filer på én gang, når du uploader. Under fanen Grupper vælger du en gruppe for at åbne den med "Vis gruppe på kort" eller ændre den med "Rediger gruppe". Der kan du også tilføje og fjerne etaper. Etaperne vises som én tur, med "Forrige" og "Næste" på hver etape. Med gruppens "Del link" kan andre se hele gruppen og alle etaperne.</p>
 
-        <p><strong>Del alle mine ruter</strong> (i menuen ☰) giver ét link til et kort med alle dine spor, ruter og grupper, også de private. Den, der får linket, kan åbne dem alle uden at logge ind, og kan downloade dem, du har tilladt download af. Du kan lave et nyt link (det gamle holder op med at virke) eller slette linket.</p>
+        <p><strong>Del alle mine ruter</strong> (i menuen ☰) giver ét link til et kort med alle dine spor, ruter og grupper, også de private. Den, der får linket, kan åbne og downloade dem alle uden at logge ind. Du kan lave et nyt link (det gamle holder op med at virke) eller slette linket.</p>
 
         <p>Har du spørgsmål, forslag eller kommentarer, er du velkommen til at skrive til <a href="mailto:info@mitspor.dk">info@mitspor.dk</a>.</p>
     </div>
@@ -276,7 +276,6 @@ function dash_route_summary(array $route): string
         $parts[] = (string) $route['activity_name'];
     }
     $parts[] = $route['route_type'] === 'spor' ? 'Spor' : 'Rute';
-    $parts[] = $route['visibility'] === 'public' ? 'Offentlig' : 'Privat';
 
     return implode(' · ', $parts);
 }
@@ -293,7 +292,7 @@ function render_route_item(array $route, int $order): void
         <button type="button" class="hub-item-main" data-select-item="<?= dash_h($key) ?>">
             <span class="route-title"><?= dash_h($route['title']) ?></span>
             <span class="hub-item-sub">
-                <?= $route['route_type'] === 'spor' ? 'Spor' : 'Rute' ?> &middot; <?= $route['visibility'] === 'public' ? 'offentlig' : 'privat' ?>
+                <?= $route['route_type'] === 'spor' ? 'Spor' : 'Rute' ?>
                 <?php if ($route['group_id'] !== null): ?> &middot; etape <?= (int) $route['group_position'] ?> i <?= dash_h($route['group_title']) ?><?php endif; ?>
             </span>
         </button>
@@ -336,12 +335,10 @@ function render_route_detail(array $route): void
                 <button type="button" class="tool" data-pick-marker="<?= dash_h($id) ?>" data-route-title="<?= dash_h($title) ?>" data-activity-id="<?= (int) $route['activity_type_id'] ?>" data-marker-current="<?= dash_h($route['marker_icon']) ?>" data-marker-activity="<?= dash_h($route['activity_marker']) ?>" data-marker-url="<?= dash_h(marker_image_urls($route['activity_marker'] ?: null)['east'] ?? '') ?>">Vælg markør</button>
                 <?= dash_help_btn('marker', 'Vælg markør') ?>
             </div>
-            <?php if ($route['visibility'] === 'private'): ?>
-                <div class="tool-row">
-                    <button type="button" class="tool" data-share-link="<?= dash_h($id) ?>" data-route-title="<?= dash_h($title) ?>" data-has-token="<?= $route['share_token'] !== null ? '1' : '0' ?>">Del link</button>
-                    <?= dash_help_btn('share', 'Del link') ?>
-                </div>
-            <?php endif; ?>
+            <div class="tool-row">
+                <button type="button" class="tool" data-share-link="<?= dash_h($id) ?>" data-route-title="<?= dash_h($title) ?>" data-has-token="<?= $route['share_token'] !== null ? '1' : '0' ?>">Del link</button>
+                <?= dash_help_btn('share', 'Del link') ?>
+            </div>
             <?php if ($route['original_gpx_file_path'] !== null): ?>
                 <div class="tool-row">
                     <button type="button" class="tool" data-restore-original="<?= dash_h($id) ?>" data-route-title="<?= dash_h($title) ?>">Gendan original fil</button>
@@ -368,7 +365,7 @@ function render_group_item(array $g): void
     <li data-item="<?= dash_h($key) ?>">
         <button type="button" class="hub-item-main" data-select-item="<?= dash_h($key) ?>">
             <span class="route-title"><?= dash_h($g['title']) ?></span>
-            <span class="hub-item-sub"><?= (int) $g['stage_count'] ?> etaper &middot; <?= number_format($g['distance_meters'] / 1000, 1, ',', '.') ?> km &middot; <?= (int) $g['public_count'] ?> offentlige</span>
+            <span class="hub-item-sub"><?= (int) $g['stage_count'] ?> etaper &middot; <?= number_format($g['distance_meters'] / 1000, 1, ',', '.') ?> km</span>
         </button>
     </li>
     <?php
@@ -380,7 +377,7 @@ function render_group_detail(array $g): void
     ?>
     <section class="detail-panel" data-detail="group:<?= dash_h($id) ?>" hidden>
         <h2><?= dash_h($g['title']) ?></h2>
-        <p class="detail-summary"><?= (int) $g['stage_count'] ?> etaper &middot; <?= number_format($g['distance_meters'] / 1000, 1, ',', '.') ?> km &middot; <?= (int) $g['public_count'] ?> offentlige</p>
+        <p class="detail-summary"><?= (int) $g['stage_count'] ?> etaper &middot; <?= number_format($g['distance_meters'] / 1000, 1, ',', '.') ?> km</p>
 
         <div class="detail-map" aria-label="Kort over gruppen"></div>
 
@@ -390,6 +387,10 @@ function render_group_detail(array $g): void
             <?php if (group_download_available()): ?>
             <a class="tool" href="<?= dash_h(group_download_url($id)) ?>">Download gruppen som én GPX</a>
             <?php endif; ?>
+            <div class="tool-row">
+                <button type="button" class="tool" data-share-link="<?= dash_h($id) ?>" data-share-type="gruppe" data-route-title="<?= dash_h($g['title']) ?>" data-has-token="<?= $g['share_token'] !== null ? '1' : '0' ?>">Del link</button>
+                <?= dash_help_btn('group_share', 'Del link') ?>
+            </div>
             <button type="button" class="tool" data-edit-group="<?= dash_h($id) ?>">Rediger gruppe</button>
             <div class="tool-row">
                 <button type="button" class="tool" data-group-display="<?= dash_h($id) ?>" data-group-title="<?= dash_h($g['title']) ?>">Datafelter og markør for alle etaper</button>
@@ -413,7 +414,7 @@ function dash_live_summary(array $ev): string
     if ($stages > 0) {
         $parts[] = $stages . ($stages === 1 ? ' etape' : ' etaper');
     }
-    $parts[] = $ev['visibility'] === 'public' ? 'offentlig' : 'kun med link';
+    $parts[] = 'kun med link';
     if ((int) $ev['delay_minutes'] > 0) {
         $parts[] = (int) $ev['delay_minutes'] . ' min. forsinkelse';
     }
@@ -443,7 +444,6 @@ function render_live_detail(array $ev): void
         'title'            => $ev['title'],
         'description'      => (string) ($ev['description'] ?? ''),
         'activity_type_id' => (int) $ev['activity_type_id'],
-        'visibility'       => $ev['visibility'],
         'delay_minutes'    => (int) $ev['delay_minutes'],
         'planned_start_at' => $ev['planned_start_at'] !== null ? date('Y-m-d\TH:i', strtotime((string) $ev['planned_start_at'])) : '',
         'planned_count'    => (int) $ev['planned_count'],
@@ -460,7 +460,7 @@ function render_live_detail(array $ev): void
         <?php endif; ?>
 
         <div class="live-link">
-            <label for="live-url-<?= dash_h($id) ?>">Link til livesiden<?= $ev['visibility'] === 'public' ? '' : ' (alle med linket kan se den)' ?></label>
+            <label for="live-url-<?= dash_h($id) ?>">Link til livesiden (alle med linket kan se den)</label>
             <div class="live-link-row">
                 <input type="text" readonly value="<?= dash_h($url) ?>" id="live-url-<?= dash_h($id) ?>" data-live-url>
                 <button type="button" class="icon-btn" data-live-copy title="Kopiér link" aria-label="Kopiér link"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
@@ -470,9 +470,7 @@ function render_live_detail(array $ev): void
         <div class="tool-list">
             <a class="tool" href="<?= dash_h(live_url($ev)) ?>">Vis livesiden</a>
             <button type="button" class="tool" data-live-edit="<?= dash_h(json_encode($editData, JSON_UNESCAPED_UNICODE)) ?>">Rediger livesending</button>
-            <?php if ($ev['visibility'] !== 'public'): ?>
-                <button type="button" class="tool" data-live-action="new_link" data-live-id="<?= dash_h($id) ?>" data-live-confirm="Lav et nyt link? Det gamle link holder op med at virke.">Lav nyt link</button>
-            <?php endif; ?>
+            <button type="button" class="tool" data-live-action="new_link" data-live-id="<?= dash_h($id) ?>" data-live-confirm="Lav et nyt link? Det gamle link holder op med at virke.">Lav nyt link</button>
             <?php if ($ev['status'] !== 'afsluttet'): ?>
                 <button type="button" class="tool" data-live-action="finish" data-live-id="<?= dash_h($id) ?>" data-live-confirm="Afslut livesendingen? Appen kan derefter ikke sende flere etaper til den.">Afslut livesendingen</button>
             <?php endif; ?>
@@ -718,41 +716,10 @@ $firstTab = (!$sporRoutes && $ruteRoutes) ? 'tab-rute' : 'tab-spor';
             </label>
         </fieldset>
 
-        <fieldset>
-            <legend>Synlighed</legend>
-            <label class="checkbox-field">
-                <input type="radio" name="visibility" value="private" id="upload-visibility-private" checked>
-                Privat (kun dig)
-            </label>
-            <label class="checkbox-field">
-                <input type="radio" name="visibility" value="public" id="upload-visibility-public">
-                Offentlig (alle kan se den)
-            </label>
-        </fieldset>
-
-        <p class="notice-field" id="upload-public-notice" hidden>
-            <label class="checkbox-field">
-                <input type="checkbox" name="public_notice_ack" id="upload-public-notice-ack">
-                Jeg forstår at start-/slutpunkter i en offentlig rute kan afsløre min bopæl (GDPR).
-            </label>
-        </p>
-
-        <label class="checkbox-field">
-            <input type="checkbox" name="allow_download" id="upload-allow-download">
-            Tillad download af GPX-filen
-        </label>
-
         <p class="notice-field" id="upload-time-in-rute-notice" hidden>
-            Bemærk: Du har tilladt download af denne rute. Hvis denne fil indeholder tidsstempler, ligger de stadig i
-            den fil, andre kan downloade. Vil du undgå det, kan du efter upload fjerne dem i editoren under "Slet datafelter".
+            Bemærk: Filen indeholder tidsstempler. Dem, du deler ruten med, kan downloade filen, og tidsstemplerne
+            ligger stadig i den. Vil du undgå det, kan du efter upload fjerne dem i editoren under "Slet datafelter".
         </p>
-
-        <div id="upload-anonymous" hidden>
-            <label class="checkbox-field">
-                <input type="checkbox" name="hide_uploader_name" id="upload-hide-uploader-name">
-                Vær anonym som uploader (skjul mit navn)
-            </label>
-        </div>
 
         <p class="hint" id="upload-progress" hidden></p>
         <button type="submit" class="btn btn-primary" id="upload-submit-btn">Upload</button>
@@ -957,24 +924,7 @@ $firstTab = (!$sporRoutes && $ruteRoutes) ? 'tab-rute' : 'tab-spor';
         </label>
         <p class="hint">Andre ser din position så mange minutter efter. Du ser selv alt med det samme.</p>
 
-        <fieldset>
-            <legend>Hvem kan se livesiden?</legend>
-            <label class="checkbox-field">
-                <input type="radio" name="visibility" value="private" id="live-vis-private" checked>
-                Kun personer med linket
-            </label>
-            <label class="checkbox-field">
-                <input type="radio" name="visibility" value="public" id="live-vis-public">
-                Alle (offentlig)
-            </label>
-        </fieldset>
-
-        <p class="notice-field" id="live-vis-notice" hidden>
-            <label class="checkbox-field">
-                <input type="checkbox" name="public_notice_ack" value="1" id="live-vis-ack">
-                Jeg forstår, at alle kan følge min position, mens livesendingen er i gang.
-            </label>
-        </p>
+        <p class="hint">Kun personer med linket kan se livesiden.</p>
 
         <button type="submit" class="btn btn-primary btn-full">Gem</button>
     </form>
@@ -1033,26 +983,6 @@ $firstTab = (!$sporRoutes && $ruteRoutes) ? 'tab-rute' : 'tab-spor';
             </div>
         </div>
 
-        <fieldset>
-            <legend>Synlighed (alle etaper)</legend>
-            <label class="checkbox-field">
-                <input type="radio" name="group_visibility" value="private" id="group-vis-private">
-                Privat (kun dig)
-            </label>
-            <label class="checkbox-field">
-                <input type="radio" name="group_visibility" value="public" id="group-vis-public">
-                Offentlig (alle kan se dem)
-            </label>
-            <p class="hint" id="group-vis-mixed" hidden>Etaperne har forskellig synlighed. Vælg én, hvis alle etaper skal have den samme. Ellers bliver de, som de er.</p>
-        </fieldset>
-
-        <p class="notice-field" id="group-vis-notice" hidden>
-            <label class="checkbox-field">
-                <input type="checkbox" id="group-vis-ack">
-                Jeg forstår at start-/slutpunkter i en offentlig rute kan afsløre min bopæl (GDPR).
-            </label>
-        </p>
-
         <button type="submit" class="btn btn-primary btn-full">Gem</button>
         <button type="button" id="group-dissolve" class="link-btn danger group-dissolve">Opløs gruppen (ruterne bevares)</button>
     </form>
@@ -1062,24 +992,23 @@ $firstTab = (!$sporRoutes && $ruteRoutes) ? 'tab-rute' : 'tab-spor';
 <script type="application/json" id="group-route-catalog"><?= json_encode(array_map(static fn(array $r): array => [
     'id'         => $r['public_id'],
     'title'      => $r['title'],
-    'visibility' => $r['visibility'],
     'group'      => $r['group_public_id'],
     'groupTitle' => $r['group_title'],
 ], $routes), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="vendor/sortablejs/Sortable.min.js"></script>
-<script src="assets/route-meta-dialog.js?v=2"></script>
+<script src="assets/route-meta-dialog.js?v=3"></script>
 <script src="assets/gpx-field-labels.js?v=4"></script>
 <script src="assets/gpx-tools.js?v=3"></script>
 <script src="assets/topbar-menu.js?v=1"></script>
 <script src="assets/genindlaes.js?v=1"></script>
-<script src="assets/dashboard.js?v=32"></script>
-<script src="assets/del-link.js?v=1"></script>
+<script src="assets/dashboard.js?v=33"></script>
+<script src="assets/del-link.js?v=2"></script>
 <script src="assets/del-alle.js?v=2"></script>
 <script src="assets/dashboard-tools.js?v=10"></script>
 <script src="assets/activity-marker.js?v=3"></script>
 <script src="assets/dashboard-map.js?v=7"></script>
-<script src="assets/dashboard-live.js?v=2"></script>
+<script src="assets/dashboard-live.js?v=3"></script>
 <script src="assets/videoer.js?v=1"></script>
 
 </body>

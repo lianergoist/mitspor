@@ -10,14 +10,8 @@ require_once __DIR__ . '/../app/group_file.php';
 // app/group_file.php (deles med api/v1/group-file.php).
 
 $viewerId = !empty($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : null;
-$result = group_file_find(get_db(), (string) ($_GET['id'] ?? ''), $viewerId);
+$result = group_file_find(get_db(), (string) ($_GET['id'] ?? ''), $viewerId, (string) ($_GET['share'] ?? ''));
 
-if ($result['status'] === 403) {
-    http_response_code(403);
-    header('Content-Type: text/plain; charset=UTF-8');
-    echo 'Ingen af etaperne i denne gruppe må downloades.';
-    exit;
-}
 if ($result['status'] !== 200) {
     http_response_code($result['status']);
     exit;

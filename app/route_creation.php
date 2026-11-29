@@ -20,6 +20,8 @@ require_once __DIR__ . '/og_image.php';
  * til at genkende gentagne uploads af samme fil. Findes id'et allerede
  * for brugeren, returneres duplicate_client_upload = true.
  *
+ * Alle ruter er private: kun ejeren og dem med et link kan se dem.
+ *
  * @return array{success: bool, errors?: string[], route_id?: int, public_id?: string, duplicate_client_upload?: bool, server_error?: bool}
  */
 function create_route(
@@ -29,10 +31,6 @@ function create_route(
     string $title,
     string $description,
     int $activityTypeId,
-    string $visibility,
-    bool $allowDownload,
-    bool $publicNoticeAcknowledged,
-    bool $hideUploaderName = false,
     string $routeType = 'rute',
     ?string $enabledDataFields = null,
     ?string $enabledFunctions = null,
@@ -47,9 +45,6 @@ function create_route(
         $errors[] = 'Titel skal være mellem 2 og 200 tegn.';
     }
 
-    if (!in_array($visibility, ['private', 'public'], true)) {
-        $errors[] = 'Ugyldig synlighed valgt.';
-    }
     if (!in_array($routeType, ['rute', 'spor'], true)) {
         $routeType = 'rute';
     }
@@ -61,10 +56,6 @@ function create_route(
     $activityType = $stmt->fetch();
     if (!$activityType) {
         $errors[] = 'Ugyldig aktivitetstype valgt.';
-    }
-
-    if ($visibility === 'public' && !$publicNoticeAcknowledged) {
-        $errors[] = 'Du skal bekræfte advarslen om offentlige ruter for at gøre ruten offentlig.';
     }
 
     // Rutekvote
@@ -119,13 +110,11 @@ function create_route(
             'INSERT INTO routes
                 (public_id, client_upload_id, user_id, activity_type_id, route_type, has_time_data, enabled_data_fields, enabled_functions, title, description, gpx_file_path, original_gpx_file_path, file_size_bytes,
                  distance_meters, elevation_gain_meters, elevation_loss_meters,
-                 min_lat, max_lat, min_lon, max_lon, start_lat, start_lon, centroid,
-                 visibility, visibility_changed_at, allow_download, hide_uploader_name)
+                 min_lat, max_lat, min_lon, max_lon, start_lat, start_lon, centroid)
              VALUES
                 (:public_id, :client_upload_id, :user_id, :activity_type_id, :route_type, :has_time_data, :enabled_data_fields, :enabled_functions, :title, :description, :gpx_file_path, :original_gpx_file_path, :file_size_bytes,
                  :distance_meters, :elevation_gain_meters, :elevation_loss_meters,
-                 :min_lat, :max_lat, :min_lon, :max_lon, :start_lat, :start_lon, ST_GeomFromText(:centroid_wkt, 4326),
-                 :visibility, NOW(), :allow_download, :hide_uploader_name)'
+                 :min_lat, :max_lat, :min_lon, :max_lon, :start_lat, :start_lon, ST_GeomFromText(:centroid_wkt, 4326))'
         );
         $stmt->execute([
             'public_id'              => $publicId,
@@ -152,9 +141,6 @@ function create_route(
             'start_lon'              => $stats['start_lon'],
             // WKT bruger lon lat rækkefølge (X Y), ikke lat lon
             'centroid_wkt'           => sprintf('POINT(%F %F)', $stats['centroid_lon'], $stats['centroid_lat']),
-            'visibility'             => $visibility,
-            'allow_download'         => $allowDownload ? 1 : 0,
-            'hide_uploader_name'     => $hideUploaderName ? 1 : 0,
         ]);
 
         $routeId = (int) $pdo->lastInsertId();
@@ -164,11 +150,6 @@ function create_route(
             'UPDATE users SET storage_used_bytes = storage_used_bytes + :size WHERE id = :id'
         );
         $stmt->execute(['size' => $totalSizeBytes, 'id' => $user['id']]);
-
-        if ($visibility === 'public' && $user['public_route_notice_ack_at'] === null) {
-            $stmt = $pdo->prepare('UPDATE users SET public_route_notice_ack_at = NOW() WHERE id = :id');
-            $stmt->execute(['id' => $user['id']]);
-        }
 
         $pdo->commit();
     } catch (Throwable $e) {
@@ -189,7 +170,7 @@ function create_route(
         return ['success' => false, 'server_error' => true, 'errors' => ['Der skete en fejl under oprettelse af ruten. Prøv igen.']];
     }
 
-    // Delingsbillede laves efter svaret er sendt (kun for offentlige ruter).
+    // Ryd et evt. gruppebillede op (og_refresh() laver ingen nye billeder).
     og_refresh($pdo, $publicId);
 
     return ['success' => true, 'route_id' => $routeId, 'public_id' => $publicId];

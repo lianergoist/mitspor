@@ -24,7 +24,7 @@ require_once __DIR__ . '/../../../app/route_creation.php';
 function api_find_client_upload(PDO $pdo, int $userId, string $clientUploadId): ?array
 {
     $stmt = $pdo->prepare(
-        'SELECT public_id, title, activity_type_id, route_type, visibility, status,
+        'SELECT public_id, title, activity_type_id, route_type, status,
                 distance_meters, elevation_gain_meters,
                 ' . api_sql_utc('created_at') . ' AS created_at
          FROM routes
@@ -48,7 +48,8 @@ function api_route_json(array $route, string $clientUploadId): array
         'title'                 => $route['title'],
         'activity_type_id'      => (int) $route['activity_type_id'],
         'route_type'            => $route['route_type'],
-        'visibility'            => $route['visibility'],
+        // Alle ruter er private. Feltet bevares, så ældre apps ikke fejler.
+        'visibility'            => 'private',
         'distance_meters'       => $route['distance_meters'] !== null ? (int) $route['distance_meters'] : null,
         'elevation_gain_meters' => $route['elevation_gain_meters'] !== null ? (int) $route['elevation_gain_meters'] : null,
         'created_at'            => api_datetime($route['created_at']),
@@ -130,10 +131,6 @@ $result = create_route(
     $title,
     '',            // beskrivelse
     $activityTypeId,
-    'private',
-    false,         // allow_download
-    false,         // public_notice_ack (ikke relevant for private ruter)
-    false,         // hide_uploader_name
     'spor',
     null,
     null,

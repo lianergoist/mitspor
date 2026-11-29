@@ -4,12 +4,12 @@ declare(strict_types=1);
 /**
  * Delingsbillede (Open Graph):
  *
- *   /og-image.php?id=12345678      en offentlig rute
- *   /og-image.php?group=12345678   en gruppe (etape-tur) med mindst én offentlig etape
+ *   /og-image.php?id=12345678      en rute
+ *   /og-image.php?group=12345678   en gruppe (etape-tur)
  *
- * - Kun offentlige, aktive ruter (og grupper med offentlige etaper) får et kort-billede. Alt andet (privat,
- *   slettet, ukendt id, generering fejlede) får det generiske MitSpor-billede,
- *   så endpointet ikke afslører noget om private ruter.
+ * - Alle ruter og grupper er private, så alle får det generiske
+ *   MitSpor-billede (og_load_public_route() og og_load_public_group() giver
+ *   altid null). Endpointet afslører intet om ruterne.
  * - Billedet genereres første gang, det efterspørges, og gemmes derefter
  *   som fil (uden for webroot). Se app/og_image.php.
  * - Ingen cookies, ingen session, ingen skrivning til databasen.
