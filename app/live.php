@@ -753,7 +753,7 @@ function live_new_share_token(): string
     return share_token_new();
 }
 
-/** Brugerens livesendinger til kontrolpanelet, nyeste først. */
+/** Brugerens livesendinger til kontrolpanelet, nyeste først (planlagt start, ellers oprettelse). */
 function live_events_for_dashboard(PDO $pdo, int $userId): array
 {
     $stmt = $pdo->prepare(
@@ -765,7 +765,7 @@ function live_events_for_dashboard(PDO $pdo, int $userId): array
          FROM live_events e
          LEFT JOIN route_groups g ON g.id = e.group_id
          WHERE e.user_id = :uid
-         ORDER BY (e.status = 'afsluttet') ASC, COALESCE(e.planned_start_at, e.created_at) DESC, e.id DESC"
+         ORDER BY COALESCE(e.planned_start_at, e.created_at) DESC, e.id DESC"
     );
     $stmt->execute(['uid' => $userId]);
 

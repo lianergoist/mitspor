@@ -989,13 +989,14 @@ function markerDefaultPreview(select, box) {
         });
     });
 
-    // Valgte ruter i den rækkefølge, de står i listen (ikke JS' nøgle-rækkefølge).
+    // Valgte ruter, ældste først: listen står nyeste først, så etaperne vendes,
+    // og dag 1 bliver etape 1 (ruter med tidsstempler sorteres efter tid alligevel).
     function selectedIdsInListOrder() {
         // Spor og ruter står i hver sin fane; data-order er pladsen i den samlede liste.
         return Array.prototype.filter.call(document.querySelectorAll('.route-select'), function (cb) {
             return cb.checked;
         }).sort(function (a, b) {
-            return Number(a.getAttribute('data-order')) - Number(b.getAttribute('data-order'));
+            return Number(b.getAttribute('data-order')) - Number(a.getAttribute('data-order'));
         }).map(function (cb) { return cb.getAttribute('data-select-route'); });
     }
 
@@ -1383,7 +1384,7 @@ function markerDefaultPreview(select, box) {
             title: 'Rediger i GPX-editor',
             text: [
                 'Åbner editoren, hvor du retter selve ruten: flytter, tilføjer og sletter punkter og indsætter waypoints og billeder.',
-                'I editorens menu (☰) kan du også rette titel, synlighed og lignende (Rediger metadata), slette datafelter, rette højdedata og udtynde punkter. Husk at trykke Gem i editoren.'
+                'I editorens menu (☰) kan du også rette titel og beskrivelse (Rediger metadata), slette datafelter, rette højdedata og udtynde punkter. Husk at trykke Gem i editoren.'
             ]
         },
         fields: {
@@ -1398,6 +1399,13 @@ function markerDefaultPreview(select, box) {
             text: [
                 'Vælger det billede, der viser ruten på kortet. Standard er aktivitetens egen markør.',
                 'Her vælger du også rutens aktivitetstype. Du kan vælge mellem aktivitetens markører og dem, der passer til alle aktiviteter.'
+            ]
+        },
+        meta: {
+            title: 'Rediger metadata',
+            text: [
+                'Retter rutens titel, beskrivelse og gruppe, og om det er en rute (planlagt) eller et spor (optaget med GPS, viser tid og hastighed).',
+                'Selve GPX-filen ændres ikke. Aktiviteten og figuren på kortet vælger du under Vælg markør.'
             ]
         },
         group_display: {
