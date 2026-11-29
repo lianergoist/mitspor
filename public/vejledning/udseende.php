@@ -15,13 +15,13 @@ echo vj_overskrift('udseende');
 
     <div class="vj-trinliste">
 
-    <?= vj_trin('Åbn turen i editoren', '
-        <p>Åbn turens side, tryk på menuen (☰), og vælg <strong>Åbn i editor</strong>. Det virker både på mobilen og på
-        en computer.</p>
+    <?= vj_trin('Vælg Rediger metadata', '
+        <p>Åbn dit <strong>kontrolpanel</strong>, tryk på turen i listen, og vælg <strong>Rediger metadata</strong>.
+        Det virker både på mobilen og på en computer.</p>
+        <p>Er du i gang i editoren, finder du det samme under menuen (☰) øverst til højre.</p>
     ') ?>
 
-    <?= vj_trin('Vælg Rediger metadata, og skriv', '
-        <p>Tryk på menuen (☰) øverst til højre i editoren, og vælg <strong>Rediger metadata</strong>.</p>
+    <?= vj_trin('Skriv titel og beskrivelse', '
         <ul>
             <li><strong>Titel:</strong> kort og til at genkende, fx <em>Morgenløb i Marselisborgskovene</em>.</li>
             <li><strong>Beskrivelse:</strong> det, andre har glæde af at vide. Hvor starter man? Er der bakker, mudder eller

@@ -43,7 +43,7 @@ $stmt = $pdo->prepare(
      LEFT JOIN route_groups g ON g.id = r.group_id
      LEFT JOIN activity_types a ON a.id = r.activity_type_id
      WHERE r.user_id = :user_id AND r.status = 'active'
-     ORDER BY r.title ASC"
+     ORDER BY r.created_at DESC, r.id DESC"
 );
 $stmt->execute(['user_id' => $userId]);
 $routes = $stmt->fetchAll();
@@ -105,7 +105,7 @@ $liveEvents = live_events_for_dashboard($pdo, $userId);
         <button type="button" id="dashboard-help-close" class="close-btn" aria-label="Luk">&times;</button>
     </div>
     <div class="dialog-content">
-        <p><strong>Sådan er kontrolpanelet bygget op:</strong> Til venstre ser du alle dine ruter, spor og grupper i faneblade (Spor, Ruter, Grupper og Live). Vælg et element, så vises et kort og dets værktøjer til højre. Ved siden af hver knap står et <strong>?</strong>, der forklarer, hvad knappen gør. På en mobil vises først listen, og værktøjerne kommer frem, når du vælger noget — med "Tilbage til listen" øverst.</p>
+        <p><strong>Sådan er kontrolpanelet bygget op:</strong> Til venstre ser du alle dine ruter, spor og grupper i faneblade (Spor, Ruter, Grupper og Live), med de nyeste øverst. Vælg et element, så vises et kort og dets værktøjer til højre. Ved siden af hver knap står et <strong>?</strong>, der forklarer, hvad knappen gør. På en mobil vises først listen, og værktøjerne kommer frem, når du vælger noget — med "Tilbage til listen" øverst.</p>
 
         <p><strong>Kom i gang:</strong> Tryk "Upload GPX" for at lægge en fil op fra din computer, eller "Tegn ny rute" for at tegne en helt ny rute i GPX-editoren. En ny rute oprettes først, når du trykker Gem i editoren.</p>
 
@@ -116,7 +116,8 @@ $liveEvents = live_events_for_dashboard($pdo, $userId);
         <p><strong>Rutens værktøjer:</strong></p>
         <ul>
             <li><strong>Vis rute på kort</strong> åbner rutens egen side — den, andre ser, når du har delt den med et link.</li>
-            <li><strong>Rediger i GPX-editor</strong> åbner editoren, hvor du flytter punkter og indsætter waypoints med billeder og kommentarer. I editorens menu (☰) finder du også Rediger metadata (titel, beskrivelse og type), Slet datafelter, Rediger højdedata og Udtynd punkter.</li>
+            <li><strong>Rediger i GPX-editor</strong> åbner editoren, hvor du flytter punkter og indsætter waypoints med billeder og kommentarer. I editorens menu (☰) finder du også Rediger metadata, Slet datafelter, Rediger højdedata og Udtynd punkter.</li>
+            <li><strong>Rediger metadata</strong> retter titel, beskrivelse, gruppe og om det er en rute eller et spor. Det kan også gøres fra editorens menu (☰).</li>
             <li><strong>Visning af datafelter</strong> vælger, hvad rutens side viser (fx højdeprofil, hastighed og puls).</li>
             <li><strong>Vælg markør</strong> vælger rutens aktivitetstype og det billede, der viser ruten på kortet.</li>
             <li><strong>Del link</strong> laver et link, så andre kan se ruten uden at logge ind.</li>
@@ -280,9 +281,9 @@ function dash_route_summary(array $route): string
     return implode(' · ', $parts);
 }
 
-// $order er rutens plads i den samlede liste (sorteret efter titel). Spor og
-// ruter står i hver sin fane, så "Gruppér valgte" bruger $order til at lægge
-// de valgte etaper i samme rækkefølge, uanset hvilken fane de er valgt i.
+// $order er rutens plads i den samlede liste (nyeste først). Spor og ruter
+// står i hver sin fane, så "Gruppér valgte" bruger $order til at lægge de
+// valgte etaper i rækkefølge (ældste først), uanset hvilken fane de er valgt i.
 function render_route_item(array $route, int $order): void
 {
     $key = 'route:' . $route['public_id'];
@@ -326,6 +327,10 @@ function render_route_detail(array $route): void
             <div class="tool-row">
                 <a class="tool" href="editor/?route=<?= dash_h($id) ?>">Rediger i GPX-editor</a>
                 <?= dash_help_btn('editor', 'Rediger i GPX-editor') ?>
+            </div>
+            <div class="tool-row">
+                <button type="button" class="tool" data-edit-meta="<?= dash_h($id) ?>">Rediger metadata</button>
+                <?= dash_help_btn('meta', 'Rediger metadata') ?>
             </div>
             <div class="tool-row">
                 <button type="button" class="tool" data-tool-fields="<?= dash_h($id) ?>" data-route-title="<?= dash_h($title) ?>">Visning af datafelter</button>
@@ -644,6 +649,62 @@ $firstTab = (!$sporRoutes && $ruteRoutes) ? 'tab-rute' : 'tab-spor';
         <?php render_marker_picker('marker-dialog-default'); ?>
 
         <button type="submit" class="btn btn-primary">Gem</button>
+    </form>
+</dialog>
+
+<?php // "Rediger metadata" for én rute (assets/dashboard-metadata.js), som i editoren. ?>
+<dialog id="meta-dialog" class="modal-dialog">
+    <button type="button" id="meta-dialog-close" class="modal-close" aria-label="Luk">&times;</button>
+    <h2>Rediger metadata</h2>
+
+    <div id="meta-dialog-errors" class="modal-errors" hidden></div>
+
+    <form id="meta-form">
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
+        <input type="hidden" name="route_id" id="dmeta-route-id">
+        <?php // Aktiviteten vælges under "Vælg markør"; den gemte sendes uændret med. ?>
+        <input type="hidden" name="activity_type_id" id="dmeta-activity">
+
+        <label>
+            Titel
+            <input type="text" name="title" id="dmeta-title" maxlength="200" required>
+        </label>
+
+        <label>
+            Beskrivelse
+            <textarea name="description" id="dmeta-description" placeholder="Valgfri beskrivelse"></textarea>
+        </label>
+
+        <?php if ($groups): ?>
+        <label>
+            Gruppe (etape-tur)
+            <select name="group_id" id="dmeta-group">
+                <option value="">Ingen gruppe</option>
+                <?php foreach ($groups as $g): ?>
+                    <option value="<?= dash_h($g['public_id']) ?>"><?= dash_h($g['title']) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <?php endif; ?>
+
+        <fieldset>
+            <legend>Type</legend>
+            <label class="checkbox-field">
+                <input type="radio" name="route_type" value="rute" id="dmeta-type-rute">
+                Rute (planlagt — viser ikke tid/hastighed)
+            </label>
+            <label class="checkbox-field">
+                <input type="radio" name="route_type" value="spor" id="dmeta-type-spor">
+                Spor (GPS-optagelse — viser tid og hastighed)
+            </label>
+        </fieldset>
+
+        <p class="notice-field" id="dmeta-time-in-rute-notice" hidden>
+            Bemærk: Filen indeholder tidsstempler. Dem, du deler ruten med, kan downloade filen, og tidsstemplerne
+            ligger stadig i den. Vil du undgå det, kan du fjerne dem i editoren under "Slet datafelter".
+        </p>
+
+        <button type="submit" class="btn btn-primary">Gem ændringer</button>
     </form>
 </dialog>
 
@@ -1002,13 +1063,14 @@ $firstTab = (!$sporRoutes && $ruteRoutes) ? 'tab-rute' : 'tab-spor';
 <script src="assets/gpx-tools.js?v=3"></script>
 <script src="assets/topbar-menu.js?v=1"></script>
 <script src="assets/genindlaes.js?v=1"></script>
-<script src="assets/dashboard.js?v=33"></script>
+<script src="assets/dashboard.js?v=34"></script>
 <script src="assets/del-link.js?v=2"></script>
 <script src="assets/del-alle.js?v=2"></script>
 <script src="assets/dashboard-tools.js?v=10"></script>
 <script src="assets/activity-marker.js?v=3"></script>
 <script src="assets/dashboard-map.js?v=7"></script>
 <script src="assets/dashboard-live.js?v=3"></script>
+<script src="assets/dashboard-metadata.js?v=1"></script>
 <script src="assets/videoer.js?v=1"></script>
 
 </body>
