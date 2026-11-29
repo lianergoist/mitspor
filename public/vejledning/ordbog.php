@@ -9,9 +9,8 @@ echo vj_overskrift('ordbog');
 // Ord, forklaring (escapet HTML) og evt. kapitel med mere.
 $ord = [
     ['Aktivitet', 'Hvad du lavede på turen, fx løb, cykling eller kajak. Den bestemmer, om turen tæller som en tur på vand eller på land.', 'udseende'],
-    ['Anonym', 'Vælger du at være anonym ved en offentlig tur, står dit navn ikke ved den.', 'del-turen'],
     ['Del alle mine ruter', 'Ét link til et kort med alle dine ture, også de private. Godt til den nærmeste familie.', 'alle-ture'],
-    ['Del link', 'Et link til én tur eller gruppe, som du kan sende til andre. Ved en privat tur er linket hemmeligt, og du kan slette det igen.', 'del-turen'],
+    ['Del link', 'Et hemmeligt link til én tur eller gruppe, som du kan sende til andre. Du kan slette det igen.', 'del-turen'],
     ['Download', 'At hente en tur som en GPX-fil, fx til dit GPS-ur. Andre kan kun hente din tur, hvis du har tilladt det.', 'planlaeg'],
     ['Editor', 'Det sted på mitspor.dk, hvor du ændrer en tur: flytter prikker, sletter et stykke, tegner en ny rute eller sætter waypoints. Nemmest på en computer.', 'glemte-stop'],
     ['Etape', 'Én tur i en gruppe, fx én dag af en ferie over flere dage.', 'ferie'],
@@ -27,9 +26,8 @@ $ord = [
     ['Markering', 'I editoren kan du markere et stykke af turen ved at klikke på det første og det sidste punkt, fx for at slette det.', 'glemte-stop'],
     ['Markør', 'Figuren, der står ved turens start og bevæger sig langs turen, når den afspilles.', 'udseende'],
     ['Metadata', 'Oplysningerne om en tur: titel, beskrivelse, hvem der må se den og så videre. Du ændrer dem under Rediger metadata i editoren.', 'udseende'],
-    ['Offentlig', 'En offentlig tur kan alle se, og den kommer med på kortet over offentlige ture.', 'del-turen'],
     ['Optageren', 'Den del af appen, hvor du optager en tur. Du kommer dertil med <strong>Optag tur</strong>.', 'foerste-tur'],
-    ['Privat', 'En privat tur kan kun du se, og dem du har sendt et link til. Alle nye ture er private.', 'del-turen'],
+    ['Privat', 'Alle ture er private. Kun du kan se dem, og dem du har sendt et link til.', 'del-turen'],
     ['Puls', 'Hvor mange gange dit hjerte slår pr. minut. Måles med et pulsbælte.', 'puls'],
     ['Punkt', 'Et sted, telefonen gemte undervejs. I editoren er punkterne blå prikker, og stregen mellem dem er turen.', 'glemte-stop'],
     ['Rute', 'En tur, du har tegnet eller planlagt. Den har ingen tider, så den viser ikke hastighed.', 'planlaeg'],

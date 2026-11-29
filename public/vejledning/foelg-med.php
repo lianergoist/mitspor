@@ -41,10 +41,9 @@ echo vj_overskrift('foelg-med');
             <li><strong>Beskrivelse:</strong> gerne et par ord om turen.</li>
             <li><strong>Aktivitet:</strong> her <strong>Kajak</strong>.</li>
             <li><strong>Forsinkelse:</strong> lad den stå på <strong>Ingen</strong>. Læs mere om forsinkelse nedenfor.</li>
-            <li><strong>Hvem kan se livesiden?</strong> Vælg <strong>Kun personer med linket</strong>.</li>
         </ul>
         <p>Tryk på <strong class="knap">Gem</strong>. Du kommer tilbage til appen, og livesendingen er valgt.</p>
-    ', vj_billede('web-live-ny.webp', 'Dialogen Ny livesending med Kun personer med linket valgt og knappen Gem')) ?>
+    ', vj_billede('web-live-ny.webp', 'Dialogen Ny livesending med knappen Gem')) ?>
 
     <?= vj_trin('Send linket til familien', '
         <p>Under <strong>Send live til</strong> står nu linket til livesiden. Tryk på
@@ -103,8 +102,7 @@ echo vj_overskrift('foelg-med');
     ') ?>
 
     <?= vj_godt('Hvem kan se livesiden?', '
-        <p>Med <strong>Kun personer med linket</strong> kan kun dem, du sender linket til, se livesiden, og den
-        kommer ikke frem i søgninger. Har linket fået for bred udbredelse, så tryk på
+        <p>Kun dem, du sender linket til, kan se livesiden, og den kommer ikke frem i søgninger. Har linket fået for bred udbredelse, så tryk på
         <strong>Lav nyt link</strong> i kontrolpanelet. Så holder det gamle op med at virke.</p>
         <p>De færdige etaper er private ture på din konto, men dem, der kan se livesiden, kan også åbne
         etaperne derfra.</p>

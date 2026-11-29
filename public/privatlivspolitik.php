@@ -49,7 +49,7 @@ require_once __DIR__ . '/../app/config.php';
 <article id="privatlivspolitik">
 
     <h1>Privatlivspolitik</h1>
-    <p class="updated">Sidst opdateret: 3. november 2026</p>
+    <p class="updated">Sidst opdateret: 29. november 2026</p>
 
     <div class="summary">
         <p>Kort fortalt</p>
@@ -77,20 +77,19 @@ require_once __DIR__ . '/../app/config.php';
     <h3>Din konto</h3>
     <ul>
         <li>E-mailadresse, visningsnavn og adgangskode. Adgangskoden gemmes kun som en krypteret kode (hash), så hverken vi eller andre kan læse den.</li>
-        <li>Tidspunktet for oprettelsen, for bekræftelsen af din e-mail og for din kvittering på advarslen om offentlige ruter (se afsnit 4).</li>
+        <li>Tidspunktet for oprettelsen og for bekræftelsen af din e-mail.</li>
     </ul>
     <p><em>Formål:</em> at give dig adgang til tjenesten. <em>Grundlag:</em> aftalen mellem dig og os om at bruge MitSpor (GDPR art. 6, stk. 1, litra b).</p>
 
     <h3>Dine ruter og spor</h3>
     <ul>
         <li>GPX-filen med koordinater. Afhængigt af din enhed kan den også indeholde tid, højde, puls, kadence, effekt (watt) og andre målinger.</li>
-        <li>Titel, beskrivelse, aktivitetstype, om ruten er privat eller offentlig, og om navnet skal skjules.</li>
+        <li>Titel, beskrivelse og aktivitetstype.</li>
         <li>Beregnede oplysninger som længde, højdemeter samt start- og slutposition.</li>
         <li>Waypoints med tekst og henvisninger til billeder.</li>
     </ul>
     <p>
         <em>Formål:</em> at gemme, vise og dele dine ruter, som du selv vælger. <em>Grundlag:</em> aftalen om at bruge tjenesten.
-        Gør du en rute offentlig, sker det efter dit eget valg og samtykke (art. 6, stk. 1, litra a).
     </p>
     <p>
         <strong>Bemærk om pulsdata:</strong> Puls kan regnes som en helbredsoplysning. Hvis du vælger at uploade eller vise pulsdata,
@@ -139,15 +138,10 @@ require_once __DIR__ . '/../app/config.php';
     <h3>Sikkerhed og misbrugsbeskyttelse</h3>
     <ul>
         <li>Ved login (også i appen), oprettelse af konto, glemt adgangskode og skift af e-mail noterer vi IP-adresse, tidspunkt og den e-mailadresse, der blev indtastet, så vi kan spærre for gentagne forsøg og misbrug.</li>
+        <li>Åbnes et delingslink med en forkert nøgle, noterer vi IP-adresse og tidspunkt, så ingen kan prøve sig frem til et link.</li>
         <li>Webserveren fører en teknisk adgangslog (IP-adresse, tidspunkt, hvilken side der blev hentet, og din browsertype) af hensyn til drift og fejlsøgning. Bruger du appen, indeholder browsertypen også en teknisk kode, der forbinder login i appen og på sitet.</li>
     </ul>
     <p><em>Grundlag:</em> vores legitime interesse i at beskytte tjenesten og dens brugere (art. 6, stk. 1, litra f).</p>
-
-    <h3>Anmeldelser</h3>
-    <p>
-        Anmelder du en rute, gemmer vi din begrundelse og tidspunktet. Administratoren kan se, hvem der har anmeldt (navn og e-mail),
-        så anmeldelsen kan behandles. <em>Grundlag:</em> vores legitime interesse i at kunne fjerne ulovligt eller upassende indhold.
-    </p>
 
     <h3>E-mails</h3>
     <p>
@@ -159,7 +153,7 @@ require_once __DIR__ . '/../app/config.php';
     <p>
         Vi bruger <strong>én teknisk cookie</strong> (en sessionscookie). Den er nødvendig for, at du kan logge ind og for at sikre formularerne mod misbrug.
         Den sættes også, hvis du blot besøger sitet uden at logge ind, og den forsvinder som udgangspunkt, når du lukker browseren eller logger ud.
-        Åbner du et "Del alle mine ruter"-link fra en anden bruger, husker cookien linket, så du kan åbne brugerens ruter uden at logge ind.
+        Åbner du et "Del alle mine ruter"-link eller et link til en gruppe fra en anden bruger, husker cookien linket, så du kan åbne brugerens ruter eller gruppens etaper uden at logge ind.
         Fordi den er strengt nødvendig, kræver den ikke samtykke.
         I appen bruges den samme cookie i det indbyggede browservindue. Den slettes, når du logger ud i appen.
     </p>
@@ -167,14 +161,12 @@ require_once __DIR__ . '/../app/config.php';
 
     <h2>4. Hvem kan se hvad?</h2>
     <ul>
-        <li><strong>Private ruter</strong> kan kun ses af dig og af personer, der får et delingslink fra dig. Alle, der har linket, kan se ruten – del det kun med personer, du stoler på.</li>
-        <li><strong>Del alle mine ruter:</strong> Du kan lave ét link, der giver adgang til alle dine spor, ruter og grupper, også de private og dem, du opretter senere. Alle, der har linket, kan se dem og hente de GPX-filer, du har tilladt download af, uden at logge ind. Linket indeholder en hemmelig nøgle, og siden bliver ikke vist i søgemaskiner. Du kan lave et nyt link eller slette det i kontrolpanelet, og så holder det gamle op med at virke med det samme.</li>
-        <li><strong>Offentlige ruter</strong> kan ses af alle på internettet og kan blive fundet af søgemaskiner. Vær opmærksom på, at start- og slutpunktet i en offentlig rute kan afsløre, hvor du bor. Derfor beder vi dig bekræfte, at du forstår det, første gang du gør en rute offentlig.</li>
-        <li><strong>Dit navn</strong> vises som uploader af offentlige ruter, medmindre du vælger, at ruten skal være anonym.</li>
-        <li><strong>Download:</strong> andre kan kun hente GPX-filen, hvis du har tilladt det. Filen indeholder de data, der ligger i den. Vil du ikke dele fx tid eller puls, kan du fjerne dem fra filen i editoren, før du tillader download.</li>
-        <li><strong>Livesendinger</strong> kan enten ses af alle, der har linket (det indeholder en hemmelig nøgle), eller af alle på internettet, hvis du gør livesendingen offentlig. Livesiden viser, hvor du er, og hvor du har været på turen, og de waypoints (med billeder), du har indsat. Vælger du en forsinkelse, ser andre først din position så mange minutter efter, og det færdige spor vises først, når forsinkelsen er gået. Du kan selv lave et nyt link, så det gamle holder op med at virke. Livesider bliver ikke vist i søgemaskiner. De færdige etaper er private ruter, men dem, der kan se livesiden, kan også åbne etapernes egne sider derfra. Det sker via et del-link på etapen, som du kan slette under <em>Del link</em> i kontrolpanelet.</li>
-        <li><strong>Billeder</strong> har svære at gætte adresser, men er ikke beskyttet af login. Den, der har adressen til et billede, kan se det – også hvis ruten senere gøres privat.</li>
-        <li><strong>Administrator:</strong> Vi kan se anmeldte ruter og anmeldelser. Ud over det bruger vi kun teknisk adgang til data, når det er nødvendigt for drift og sikkerhed.</li>
+        <li><strong>Alle ruter, spor og grupper er private.</strong> De kan kun ses af dig og af personer, der får et delingslink fra dig. Alle, der har linket, kan se ruten og hente GPX-filen med de data, der ligger i den – del det kun med personer, du stoler på. Vil du ikke dele fx tid eller puls, kan du fjerne dem fra filen i editoren under <em>Slet datafelter</em>. Linket til en gruppe giver adgang til alle gruppens etaper. Dit navn vises ikke for andre.</li>
+        <li><strong>Del alle mine ruter:</strong> Du kan lave ét link, der giver adgang til alle dine spor, ruter og grupper, også dem, du opretter senere. Alle, der har linket, kan se dem og hente GPX-filerne uden at logge ind. Linket indeholder en hemmelig nøgle, og siden bliver ikke vist i søgemaskiner. Du kan lave et nyt link eller slette det i kontrolpanelet, og så holder det gamle op med at virke med det samme.</li>
+        <li>Vær opmærksom på, at start- og slutpunktet i en rute kan afsløre, hvor du bor, for dem, du deler den med.</li>
+        <li><strong>Livesendinger</strong> kan kun ses af dig og af dem, der har linket (det indeholder en hemmelig nøgle). Livesiden viser, hvor du er, og hvor du har været på turen, og de waypoints (med billeder), du har indsat. Vælger du en forsinkelse, ser andre først din position så mange minutter efter, og det færdige spor vises først, når forsinkelsen er gået. Du kan selv lave et nyt link, så det gamle holder op med at virke. Livesider bliver ikke vist i søgemaskiner. De færdige etaper er private ruter, men dem, der kan se livesiden, kan også åbne etapernes egne sider derfra. Det sker via et del-link på etapen, som du kan slette under <em>Del link</em> i kontrolpanelet.</li>
+        <li><strong>Billeder</strong> har svære at gætte adresser, men er ikke beskyttet af login. Den, der har adressen til et billede, kan se det – også hvis du senere sletter delingslinket.</li>
+        <li><strong>Administrator:</strong> Vi bruger kun teknisk adgang til data, når det er nødvendigt for drift og sikkerhed.</li>
     </ul>
 
     <h2>5. Eksterne tjenester</h2>
@@ -197,7 +189,6 @@ require_once __DIR__ . '/../app/config.php';
         <li><strong>Adgangsnøgler til appen:</strong> holder op med at virke, når du logger ud i appen, når du skifter eller nulstiller din adgangskode, og når de ikke har været brugt i 180 dage. Oplysningerne om nøglerne slettes sammen med din konto. Engangskoder til fælles login slettes efter et døgn.</li>
         <li><strong>Sikkerhedsnoter (IP-adresser ved login m.m.):</strong> slettes automatisk efter 30 dage.</li>
         <li><strong>Serverens adgangslog:</strong> 3 måneder.</li>
-        <li><strong>Anmeldelser:</strong> så længe det er nødvendigt for at behandle henvendelsen.</li>
         <li><strong>Sikkerhedskopier:</strong> Der tages en daglig sikkerhedskopi af serveren, som gemmes i 3 måneder. Data, du har slettet, kan derfor ligge i sikkerhedskopierne i op til 3 måneder, hvorefter de er væk. Sikkerhedskopierne bruges kun til at genskabe tjenesten efter en fejl.</li>
     </ul>
 
