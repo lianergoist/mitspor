@@ -7,11 +7,17 @@ require_once __DIR__ . '/gpx.php';
 require_once __DIR__ . '/overview_lines.php';
 require_once __DIR__ . '/route_groups.php';
 require_once __DIR__ . '/markers.php';
+require_once __DIR__ . '/share_token.php';
 
 /**
- * Automatisk genererede delingsbilleder (Open Graph). Alle ruter er nu
- * private, så der laves ikke længere billeder (se og_load_public_route());
- * koden rydder kun gamle billeder op.
+ * Automatisk genererede delingsbilleder (Open Graph) til delte links.
+ *
+ * Alle ruter er private. Et kortbillede laves kun til en rute eller gruppe
+ * med et delingslink, og kun når billedet hentes med den rigtige nøgle
+ * (og-image.php?id=…&share=…). Nøglen indgår i billedets version, så et nyt
+ * link giver et nyt billede, og billederne slettes, når linket slettes eller
+ * udskiftes, og når ruten eller gruppen ændres (de laves igen ved næste
+ * visning). "Del alle mine ruter" og livesendinger får ikke kortbilleder.
  *
  * Billedet er 1200x630 px: øverst et kort (OSM-tiles fra egen tile-cache)
  * med ruten tegnet ovenpå, nederst en bjælke med titel, aktivitet,
@@ -74,6 +80,7 @@ function og_route_version(array $route): string
         $route['distance_meters'] ?? '',
         $route['elevation_gain_meters'] ?? '',
         $route['activity_icon'] ?? '',
+        $route['share_token'] ?? '',
         $gpxMtime,
         $gpxSize,
     ])), 0, 10);
@@ -693,13 +700,35 @@ function gpx_full_path_safe(string $relativePath): ?string
 // ---------------------------------------------------------------------
 
 /**
- * Rutens felter til et kortbillede. Alle ruter er private, så der laves
- * ikke længere kortbilleder af ruter: altid null (og-image.php viser det
- * generiske MitSpor-billede, og og_refresh() sletter gamle billeder).
+ * Rutens felter til et kortbillede, men KUN hvis ruten er aktiv, har et
+ * delingslink, og $shareToken er dets nøgle (share_token_check() tæller
+ * forkerte forsøg). Ellers null, så og-image.php viser det generiske billede.
  */
-function og_load_public_route(PDO $pdo, string $publicId): ?array
+function og_load_shared_route(PDO $pdo, string $publicId, string $shareToken): ?array
 {
-    return null;
+    if (!preg_match('/^[0-9]{8}$/', $publicId) || $shareToken === '') {
+        return null;
+    }
+    $stmt = $pdo->prepare(
+        "SELECT r.public_id, r.title, r.updated_at, r.gpx_file_path, r.share_token,
+                r.distance_meters, r.elevation_gain_meters,
+                a.name_da AS activity_name,
+                COALESCE(r.marker_icon, a.icon_filename) AS activity_icon
+         FROM routes r
+         JOIN activity_types a ON a.id = r.activity_type_id
+         WHERE r.public_id = :public_id
+           AND r.status = 'active'
+           AND r.share_token IS NOT NULL
+         LIMIT 1"
+    );
+    $stmt->execute(['public_id' => $publicId]);
+    $route = $stmt->fetch();
+
+    if (!share_token_check($route ? (string) $route['share_token'] : null, $shareToken)) {
+        return null;
+    }
+
+    return $route;
 }
 
 /** Slet alle cachede billeder og den forenklede oversigtslinje for én rute. */
@@ -711,24 +740,18 @@ function og_delete_images(string $publicId): void
     foreach (glob(og_cache_dir() . '/' . $publicId . '-*.jpg') ?: [] as $file) {
         @unlink($file);
     }
-    // Ruten er slettet eller ikke længere offentlig: den forenklede linje til
-    // oversigtskortet skal heller ikke ligge tilbage (overview_lines.php).
+    // Den forenklede linje til kortet (overview_lines.php) ryddes også; den
+    // laves igen, når kortet viser ruten.
     if (function_exists('line_delete')) {
         line_delete($publicId);
     }
 }
 
 /**
- * Kaldes efter en rute er oprettet eller ændret (også kun metadata).
- *
- * - Offentlig rute: billedet (gen)genereres EFTER at svaret er sendt til
- *   brugeren, så upload/gem ikke bliver langsommere. Det kræver PHP-FPM
- *   (fastcgi_finish_request). Uden FPM springes forhåndsgenerering over,
- *   og billedet laves i stedet første gang nogen beder om det.
- * - Ikke (længere) offentlig: eventuelle billeder slettes med det samme,
- *   så en rute, der gøres privat, ikke efterlader et kortbillede på disk.
- *
- * Fejl her må aldrig få selve gemningen til at fejle.
+ * Kaldes efter en rute er oprettet, ændret (også kun metadata) eller har
+ * fået nyt eller slettet delingslink. Rutens billeder (og gruppens, hvis
+ * ruten er en etape) slettes; de laves igen, næste gang nogen åbner et
+ * delingslink. Fejl her må aldrig få selve gemningen til at fejle.
  */
 function og_refresh(PDO $pdo, string $publicId): void
 {
@@ -747,34 +770,7 @@ function og_refresh(PDO $pdo, string $publicId): void
             og_refresh_group($pdo, (string) $groupPublicId);
         }
 
-        if (og_load_public_route($pdo, $publicId) === null) {
-            og_delete_images($publicId);
-            return;
-        }
-
-        if (!function_exists('fastcgi_finish_request')) {
-            return;
-        }
-
-        register_shutdown_function(static function () use ($pdo, $publicId): void {
-            try {
-                // Slip session-låsen, så brugerens næste klik ikke venter.
-                if (session_status() === PHP_SESSION_ACTIVE) {
-                    session_write_close();
-                }
-                fastcgi_finish_request();
-                @set_time_limit(60);
-
-                $route = og_load_public_route($pdo, $publicId);
-                if ($route !== null) {
-                    og_get_image($route, null, 2.0);
-                    // Den forenklede linje til oversigtskortet på forsiden.
-                    line_get($route, true);
-                }
-            } catch (Throwable $e) {
-                error_log('OG-forhåndsgenerering fejlede: ' . $e->getMessage());
-            }
-        });
+        og_delete_images($publicId);
     } catch (Throwable $e) {
         error_log('OG-oprydning fejlede: ' . $e->getMessage());
     }
@@ -785,21 +781,30 @@ function og_refresh(PDO $pdo, string $publicId): void
 // ---------------------------------------------------------------------
 
 /**
- * Gruppen og dens etaper til et kortbillede. Alle grupper er private, så
- * der laves ikke længere billeder af dem: altid null (se og_load_public_route()).
+ * Gruppen og dens etaper til et kortbillede, men KUN hvis gruppen har et
+ * delingslink, og $shareToken er dets nøgle. Ellers null.
  *
  * @return array{group: array, members: array}|null
  */
-function og_load_public_group(PDO $pdo, string $groupPublicId): ?array
+function og_load_shared_group(PDO $pdo, string $groupPublicId, string $shareToken): ?array
 {
-    return null;
+    if ($shareToken === '') {
+        return null;
+    }
+    $group = group_find($pdo, $groupPublicId);
+    if ($group === null || !share_token_check($group['share_token'] ?? null, $shareToken)) {
+        return null;
+    }
+    $members = group_members($pdo, (int) $group['id']);
+
+    return $members ? ['group' => $group, 'members' => $members] : null;
 }
 
 /** Version af gruppens billede: ændres med titel, etaper og designversion. */
 function og_group_version(array $group, array $members): string
 {
     return substr(sha1(implode('|', [
-        OG_RENDER_VERSION, 'group', $group['title'], group_geometry_version($members),
+        OG_RENDER_VERSION, 'group', $group['title'], $group['share_token'] ?? '', group_geometry_version($members),
     ])), 0, 10);
 }
 
@@ -908,44 +913,13 @@ function og_get_group_image(array $group, array $members, ?callable $fetch = nul
 }
 
 /**
- * Kaldes, når en gruppe er ændret. Ingen offentlige etaper: slet billedet
- * med det samme. Ellers laves det igen EFTER svaret er sendt (kræver PHP-FPM,
- * som ved og_refresh()); uden FPM laves det, første gang nogen beder om det.
+ * Kaldes, når en gruppe er ændret, eller dens delingslink er nyt eller
+ * slettet: billedet slettes og laves igen, næste gang nogen åbner linket.
  */
 function og_refresh_group(PDO $pdo, string $groupPublicId): void
 {
-    static $scheduled = [];
-
     try {
-        if (!group_valid_public_id($groupPublicId)) {
-            return;
-        }
-        if (og_load_public_group($pdo, $groupPublicId) === null) {
-            og_delete_group_images($groupPublicId);
-        }
-        if (!function_exists('fastcgi_finish_request') || isset($scheduled[$groupPublicId])) {
-            return;
-        }
-        $scheduled[$groupPublicId] = true;
-
-        register_shutdown_function(static function () use ($pdo, $groupPublicId): void {
-            try {
-                if (session_status() === PHP_SESSION_ACTIVE) {
-                    session_write_close();
-                }
-                fastcgi_finish_request();
-                @set_time_limit(60);
-
-                $data = og_load_public_group($pdo, $groupPublicId);
-                if ($data === null) {
-                    og_delete_group_images($groupPublicId); // gruppen er væk eller helt privat
-                    return;
-                }
-                og_get_group_image($data['group'], $data['members'], null, 2.0);
-            } catch (Throwable $e) {
-                error_log('OG-gruppebillede fejlede: ' . $e->getMessage());
-            }
-        });
+        og_delete_group_images($groupPublicId);
     } catch (Throwable $e) {
         error_log('OG-gruppeoprydning fejlede: ' . $e->getMessage());
     }

@@ -6,6 +6,7 @@ session_start();
 require_once __DIR__ . '/../app/db.php';
 require_once __DIR__ . '/../app/csrf.php';
 require_once __DIR__ . '/../app/share_token.php';
+require_once __DIR__ . '/../app/og_image.php';
 
 header('Content-Type: application/json; charset=UTF-8');
 
@@ -44,7 +45,7 @@ $pdo = get_db();
 if ($groupPublicId !== '') {
     $table = 'route_groups';
     $stmt = $pdo->prepare(
-        'SELECT id, share_token FROM route_groups
+        'SELECT id, public_id, share_token FROM route_groups
          WHERE public_id = :public_id AND user_id = :user_id
          LIMIT 1'
     );
@@ -53,7 +54,7 @@ if ($groupPublicId !== '') {
 } else {
     $table = 'routes';
     $stmt = $pdo->prepare(
-        "SELECT id, share_token FROM routes
+        "SELECT id, public_id, share_token FROM routes
          WHERE public_id = :public_id AND user_id = :user_id AND status = 'active'
          LIMIT 1"
     );
@@ -67,9 +68,20 @@ if (!$row) {
 }
 
 // $table er en af to faste værdier ovenfor, aldrig brugerinput.
+// Delingsbilledet hører til nøglen: slet det, når nøglen slettes eller
+// udskiftes. Det laves igen, når det nye link åbnes.
+$dropImages = static function () use ($pdo, $table, $row): void {
+    if ($table === 'route_groups') {
+        og_refresh_group($pdo, (string) $row['public_id']);
+    } else {
+        og_refresh($pdo, (string) $row['public_id']);
+    }
+};
+
 if ($action === 'revoke') {
     $pdo->prepare("UPDATE {$table} SET share_token = NULL WHERE id = :id")
         ->execute(['id' => $row['id']]);
+    $dropImages();
     echo json_encode(['success' => true, 'share_token' => null]);
     exit;
 }
@@ -83,5 +95,6 @@ if ($action === 'create' && $row['share_token'] !== null) {
 
 // Kort tilfældig nøgle (app/share_token.php), ikke det gættelige public_id.
 $newToken = share_token_store($pdo, "UPDATE {$table} SET share_token = :token WHERE id = :id", ['id' => $row['id']]);
+$dropImages();
 
 echo json_encode(['success' => true, 'share_token' => $newToken]);

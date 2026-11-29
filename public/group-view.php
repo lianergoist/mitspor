@@ -47,17 +47,26 @@ $km = static fn(int $meters): string => number_format($meters / 1000, 1, ',', '.
 // et del-link beholder nøglen.
 $ogUrl = APP_BASE_URL . '/group-view.php?id=' . urlencode($group['public_id'])
     . ($shareToken !== '' && $downloadKey === $shareToken ? '&share=' . urlencode($shareToken) : '');
+
 $summary = $totals['stages'] . ($totals['stages'] === 1 ? ' etape' : ' etaper') . ' · ' . $km($totals['distance_meters']);
 $seoDescription = $summary;
 if (!empty($group['description'])) {
     $seoDescription .= ' — ' . trim(mb_substr((string) $group['description'], 0, 150));
 }
 
-// Delingsbillede: altid det generiske billede, så en privat gruppe aldrig
-// ender som et cachet kortbillede hos Facebook m.fl.
-$ogImageUrl = APP_BASE_URL . '/grafik/mitspor_full.jpg?v=5';
-$ogImageType = 'image/jpeg';
-$ogImageAlt = 'MitSpor – del dine ture på et kort';
+// Delingsbillede: åbnes siden med gruppens delingslink, får den et kort med
+// alle etaperne (public/og-image.php, kun med nøglen). Ellers det generiske.
+$sharedByLink = $shareToken !== '' && $downloadKey === $shareToken;
+if ($sharedByLink) {
+    $ogImageUrl = APP_BASE_URL . '/og-image.php?group=' . urlencode($group['public_id'])
+        . '&share=' . urlencode($shareToken) . '&v=' . og_group_version($group, $members);
+    $ogImageType = 'image/jpeg';
+    $ogImageAlt = 'Kort over etaperne i ' . $group['title'];
+} else {
+    $ogImageUrl = APP_BASE_URL . '/grafik/mitspor_full.jpg?v=5';
+    $ogImageType = 'image/jpeg';
+    $ogImageAlt = 'MitSpor – del dine ture på et kort';
+}
 
 $palette = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#0891b2', '#d946ef', '#9a6324', '#0f766e', '#7f1d1d'];
 ?>

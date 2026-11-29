@@ -185,11 +185,19 @@ if ($liveEvent !== null) {
         . ($hasValidShareToken ? '&share=' . urlencode($shareToken) : '');
 }
 
-// Delingsbillede: altid det generiske MitSpor-billede, så et privat spor
-// aldrig ender som et cachet forhåndsvisningsbillede hos Facebook m.fl.
-$ogImageUrl  = APP_BASE_URL . '/grafik/mitspor_full.jpg?v=5';
-$ogImageType = 'image/jpeg';
-$ogImageAlt  = 'MitSpor – del dine ture på et kort';
+// Delingsbillede: åbnes siden med rutens delingslink, får den et kortbillede
+// (public/og-image.php, kun med nøglen). Ellers, også for ejeren, "Del alle"
+// og live, det generiske MitSpor-billede.
+if ($hasValidShareToken) {
+    $ogImageUrl  = APP_BASE_URL . '/og-image.php?id=' . urlencode($route['public_id'])
+        . '&share=' . urlencode($shareToken) . '&v=' . og_route_version($route);
+    $ogImageType = 'image/jpeg';
+    $ogImageAlt  = 'Kort over ruten "' . $route['title'] . '"';
+} else {
+    $ogImageUrl  = APP_BASE_URL . '/grafik/mitspor_full.jpg?v=5';
+    $ogImageType = 'image/jpeg';
+    $ogImageAlt  = 'MitSpor – del dine ture på et kort';
+}
 ?>
 <!DOCTYPE html>
 <html lang="da">
