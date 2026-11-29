@@ -26,14 +26,6 @@ if ($loggedIn) {
     }
 }
 
-// I appen viser forsiden stadig kortet for gæster: appen har sin egen intro,
-// og dens startside lover, at "Åbn mitspor.dk" viser alle offentlige ruter.
-if (!$loggedIn && is_app_webview()) {
-    $query = (string) ($_SERVER['QUERY_STRING'] ?? '');
-    header('Location: /kort.php' . ($query !== '' ? '?' . $query : ''));
-    exit;
-}
-
 $ownRouteCount = 0;
 if ($loggedIn) {
     $stmt = get_db()->prepare("SELECT COUNT(*) FROM routes WHERE user_id = :uid AND status = 'active'");
@@ -112,15 +104,10 @@ $h = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
     </section>
 
     <nav class="hjem-valg" aria-label="Vælg">
-        <a href="/kort.php" class="hjem-kort">
-            <svg class="hjem-ikon tb-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/></svg>
-            <span class="hjem-titel">Offentlige ruter</span>
-            <span class="hjem-tekst">Se alle offentlige ruter og spor på kortet, og søg i dem.</span>
-        </a>
         <a href="/kort.php?mine=1" class="hjem-kort">
             <svg class="hjem-ikon tb-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14"/><path d="M15 6v14"/></svg>
             <span class="hjem-titel">Mine ruter på kort</span>
-            <span class="hjem-tekst">Alle dine egne ruter og spor på ét kort, også de private.</span>
+            <span class="hjem-tekst">Alle dine egne ruter og spor på ét kort.</span>
         </a>
         <a href="/dashboard.php" class="hjem-kort">
             <svg class="hjem-ikon tb-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
@@ -145,7 +132,8 @@ $h = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
         <h1>Del dine ruter og spor, til vands og til lands</h1>
         <p class="forside-lead">Upload dine GPX-spor, tegn nye ruter på kortet, og del dem med andre.<br>MitSpor er gratis og uden reklamer. Og du bestemmer 100%.</p>
         <div class="forside-knapper">
-            <a href="/kort.php" class="btn btn-primary">Vis offentlige ruter</a>
+            <button type="button" class="btn btn-primary" data-aabn="register">Opret gratis konto</button>
+            <button type="button" class="btn" data-aabn="login">Log ind</button>
         </div>
     </section>
 
@@ -182,7 +170,7 @@ $h = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
             </li>
             <li>
                 <svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/></svg>
-                <div><h3>Del med andre</h3><p>Gør en rute offentlig, eller hold den privat og send et link til dem, der skal se den.</p></div>
+                <div><h3>Del med andre</h3><p>Dine ture er private. Send et link til dem, der skal se en tur, en gruppe eller alle dine ture.</p></div>
             </li>
             <li>
                 <svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="7" height="7" rx="1"/><rect x="14" y="4" width="7" height="7" rx="1"/><rect x="3" y="15" width="7" height="5" rx="1"/><rect x="14" y="15" width="7" height="5" rx="1"/></svg>
@@ -192,10 +180,6 @@ $h = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
                 <svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
                 <div><h3>Optag og send live med appen</h3><p>Optag turen med MitSpor-appen på telefonen. Send den live, så familien kan følge med på kortet.</p></div>
             </li>
-            <li>
-                <svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
-                <div><h3>Find nye ture</h3><p>Se andres offentlige ruter på kortet uden at logge ind, og søg efter sted eller navn.</p></div>
-            </li>
         </ul>
     </section>
 
@@ -204,7 +188,7 @@ $h = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
         <ul class="forside-tjek">
             <li>Ingen reklamer, ingen sporings- eller reklamecookies.</li>
             <li>Dine data deles ikke med andre.</li>
-            <li>Du bestemmer, om en rute er offentlig eller privat.</li>
+            <li>Alle dine ruter er private. Kun dem, du sender et link til, kan se dem.</li>
             <li>Du kan hente alle dine data og slette din konto, når du vil.</li>
         </ul>
     </section>
@@ -214,7 +198,7 @@ $h = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
         <ol class="forside-trin">
             <li><strong>Opret en konto.</strong> Det kræver kun en e-mailadresse.</li>
             <li><strong>Upload et spor, eller tegn en rute.</strong></li>
-            <li><strong>Del linket</strong>, eller gør ruten offentlig.</li>
+            <li><strong>Del linket</strong> med dem, der skal se turen.</li>
         </ol>
         <div class="forside-knapper">
             <button type="button" class="btn btn-primary" data-aabn="register">Opret gratis konto</button>

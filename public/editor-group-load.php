@@ -35,8 +35,7 @@ if ($group === null) {
 }
 
 $stmt = $pdo->prepare(
-    "SELECT public_id, title, description, activity_type_id, route_type, visibility, allow_download,
-            hide_uploader_name, gpx_file_path, file_size_bytes, enabled_data_fields, enabled_functions
+    "SELECT public_id, title, description, activity_type_id, route_type, gpx_file_path, file_size_bytes, enabled_data_fields, enabled_functions
      FROM routes
      WHERE group_id = :gid AND user_id = :uid AND status = 'active'
      ORDER BY group_position ASC, id ASC"
@@ -73,9 +72,6 @@ foreach ($rows as $route) {
         'description'         => $route['description'],
         'activity_type_id'    => (int) $route['activity_type_id'],
         'route_type'          => $route['route_type'],
-        'visibility'          => $route['visibility'],
-        'allow_download'      => (bool) $route['allow_download'],
-        'hide_uploader_name'  => (bool) $route['hide_uploader_name'],
         'group_id'            => $group['public_id'],
         'group_title'         => $group['title'],
         'enabled_data_fields' => $decodeList($route['enabled_data_fields']),

@@ -1,6 +1,7 @@
-// Del-link-dialogen (app/share_link_dialog.php) i kontrolpanelet og på
-// rutens side. Knapper med data-share-link="<rute-id>" og data-route-title
-// åbner den; rutens side kalder MitSporDelLink.aabn() fra menuen.
+// Del-link-dialogen (app/share_link_dialog.php) i kontrolpanelet, på
+// rutens side og på gruppens side. Knapper med data-share-link="<id>",
+// data-route-title og evt. data-share-type="gruppe" åbner den; rutens side
+// kalder MitSporDelLink.aabn() fra menuen.
 (function () {
     "use strict";
     var dialog = document.getElementById('share-link-dialog');
@@ -12,16 +13,25 @@
     var titleEl = document.getElementById('share-link-route-title');
     var urlInput = document.getElementById('share-link-url');
 
+    var forklaringEl = document.getElementById('share-link-forklaring');
+
     var currentRoutePublicId = null;
+    var currentType = 'rute';
 
     function buildUrl(publicId, token) {
-        return window.location.origin + '/route-view.php?id=' + encodeURIComponent(publicId) + '&share=' + encodeURIComponent(token);
+        var side = currentType === 'gruppe' ? '/group-view.php' : '/route-view.php';
+        return window.location.origin + side + '?id=' + encodeURIComponent(publicId) + '&share=' + encodeURIComponent(token);
     }
 
-    function aabn(publicId, title) {
+    // type: 'rute' (også spor) eller 'gruppe'.
+    function aabn(publicId, title, type) {
         errorsEl.hidden = true;
         currentRoutePublicId = publicId;
+        currentType = type === 'gruppe' ? 'gruppe' : 'rute';
         titleEl.textContent = title;
+        forklaringEl.textContent = currentType === 'gruppe'
+            ? ' er privat. Med linket kan andre se gruppen og alle dens etaper uden login.'
+            : ' er privat. Med linket kan andre se denne ene tur uden login.';
         urlInput.value = '';
 
         // 'create' er idempotent — opretter kun et nyt link, hvis der
@@ -32,7 +42,7 @@
 
     document.querySelectorAll('[data-share-link]').forEach(function (btn) {
         btn.addEventListener('click', function () {
-            aabn(btn.getAttribute('data-share-link'), btn.getAttribute('data-route-title'));
+            aabn(btn.getAttribute('data-share-link'), btn.getAttribute('data-route-title'), btn.getAttribute('data-share-type'));
         });
     });
 
@@ -45,7 +55,9 @@
         errorsEl.hidden = true;
         return fetch('/share-link.php', {
             method: 'POST',
-            body: new URLSearchParams({ csrf_token: csrfToken, route_id: currentRoutePublicId, action: action })
+            body: new URLSearchParams(currentType === 'gruppe'
+                ? { csrf_token: csrfToken, group_id: currentRoutePublicId, action: action }
+                : { csrf_token: csrfToken, route_id: currentRoutePublicId, action: action })
         })
             .then(function (res) { return res.json(); })
             .then(function (data) {
@@ -64,7 +76,8 @@
 
                 // Opdater knappens data-attribut, så listen ikke skal
                 // genindlæses for at afspejle den nye tilstand.
-                var btn = document.querySelector('[data-share-link="' + currentRoutePublicId + '"]');
+                var btn = document.querySelector('[data-share-link="' + currentRoutePublicId + '"]'
+                    + (currentType === 'gruppe' ? '[data-share-type="gruppe"]' : ':not([data-share-type="gruppe"])'));
                 if (btn) btn.setAttribute('data-has-token', data.share_token ? '1' : '0');
             })
             .catch(function () {

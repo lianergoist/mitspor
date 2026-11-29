@@ -6,6 +6,7 @@ session_start();
 require_once __DIR__ . '/../app/db.php';
 require_once __DIR__ . '/../app/csrf.php';
 require_once __DIR__ . '/../app/user_share.php';
+require_once __DIR__ . '/../app/share_token.php';
 
 // "Del alle mine ruter": opret, udskift eller slet brugerens link
 // (kort.php?alle=<nøgle>). Se app/user_share.php.
@@ -63,10 +64,7 @@ if ($action === 'create' && $row['all_share_token'] !== null) {
     exit;
 }
 
-// Kryptografisk tilfældig nøgle (48 hex-tegn, som rutens del-link).
-$newToken = bin2hex(random_bytes(24));
-
-$pdo->prepare('UPDATE users SET all_share_token = :token WHERE id = :id')
-    ->execute(['token' => $newToken, 'id' => $userId]);
+// Kort tilfældig nøgle (app/share_token.php), som rutens del-link.
+$newToken = share_token_store($pdo, 'UPDATE users SET all_share_token = :token WHERE id = :id', ['id' => $userId]);
 
 echo json_encode(['success' => true, 'url' => user_share_url($newToken)]);

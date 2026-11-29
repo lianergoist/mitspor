@@ -89,12 +89,13 @@ echo vj_overskrift('naar-noget-driller');
     <h2>Deling</h2>
 
     <h3 class="vj-spm">Et link til en tur virker ikke</h3>
-    <p>Står der <strong>Ingen adgang</strong> eller <strong>Linket virker ikke</strong>, er turen privat, og linket er
-    slettet eller udskiftet af ejeren. Bed om et nyt link. Se
+    <p>Står der <strong>Ingen adgang</strong> eller <strong>Linket virker ikke</strong>, er linket
+    slettet eller udskiftet af ejeren. Links fra før december 2026 uden en nøgle til sidst virker ikke længere. Bed om et nyt link. Se
     <a href="/vejledning/del-turen.php">Del turen med vennerne</a> og <a href="/vejledning/alle-ture.php">Del alle dine ruter</a>.</p>
 
     <h3 class="vj-spm">Andre kan ikke se min gruppe</h3>
-    <p>Andre ser kun de etaper, der er offentlige. Se <a href="/vejledning/ferie.php">Grupper og etaper</a>.</p>
+    <p>Gruppen er privat. Send gruppens eget link (<strong>Del link</strong> på gruppens side). Et link til én etape
+    viser kun den etape. Se <a href="/vejledning/ferie.php">Grupper og etaper</a>.</p>
 
     <h2>Din konto og dine data</h2>
 

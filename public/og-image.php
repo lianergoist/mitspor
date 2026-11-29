@@ -4,15 +4,17 @@ declare(strict_types=1);
 /**
  * Delingsbillede (Open Graph):
  *
- *   /og-image.php?id=12345678      en offentlig rute
- *   /og-image.php?group=12345678   en gruppe (etape-tur) med mindst én offentlig etape
+ *   /og-image.php?id=12345678&share=<nøgle>      en delt rute
+ *   /og-image.php?group=12345678&share=<nøgle>   en delt gruppe (etape-tur)
  *
- * - Kun offentlige, aktive ruter (og grupper med offentlige etaper) får et kort-billede. Alt andet (privat,
- *   slettet, ukendt id, generering fejlede) får det generiske MitSpor-billede,
- *   så endpointet ikke afslører noget om private ruter.
+ * - Kun med rutens eller gruppens delingsnøgle får man et kortbillede. Alt
+ *   andet (forkert eller slettet nøgle, slettet rute, ukendt id, generering
+ *   fejlede) får det generiske MitSpor-billede, så endpointet ikke afslører
+ *   noget om ruterne. Forkerte nøgler tælles (app/share_token.php).
  * - Billedet genereres første gang, det efterspørges, og gemmes derefter
  *   som fil (uden for webroot). Se app/og_image.php.
- * - Ingen cookies, ingen session, ingen skrivning til databasen.
+ * - Ingen cookies og ingen session. Databasen skrives kun ved en forkert nøgle
+ *   (rate limiting).
  */
 
 require_once __DIR__ . '/../app/db.php';
@@ -50,10 +52,11 @@ function og_serve_file(string $path): never
 }
 
 $pdo = get_db();
+$shareToken = (string) ($_GET['share'] ?? '');
 
 // --- Gruppe (etape-tur) ---
 if (isset($_GET['group'])) {
-    $data = og_load_public_group($pdo, (string) $_GET['group']);
+    $data = og_load_shared_group($pdo, (string) $_GET['group'], $shareToken);
     if ($data === null) {
         og_serve_fallback();
     }
@@ -72,7 +75,7 @@ if (!preg_match('/^[0-9]{8}$/', $publicId)) {
     og_serve_fallback();
 }
 
-$route = og_load_public_route($pdo, $publicId);
+$route = og_load_shared_route($pdo, $publicId, $shareToken);
 
 if (!$route) {
     og_serve_fallback();

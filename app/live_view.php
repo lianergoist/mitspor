@@ -41,7 +41,7 @@ function live_event_find(PDO $pdo, string $publicId): ?array
     }
     $stmt = $pdo->prepare(
         'SELECT e.id, e.public_id, e.user_id, e.title, e.description, e.activity_type_id, e.status,
-                e.visibility, e.share_token, e.delay_minutes, e.planned_start_at, e.group_id,
+                e.share_token, e.delay_minutes, e.planned_start_at, e.group_id,
                 e.updated_at, u.display_name AS owner_name
          FROM live_events e
          JOIN users u ON u.id = e.user_id
@@ -55,19 +55,16 @@ function live_event_find(PDO $pdo, string $publicId): ?array
 }
 
 /**
- * Må den besøgende se livesendingen? Ejeren altid; andre, hvis den er
- * offentlig, eller med den rigtige nøgle (k) fra delingslinket.
+ * Må den besøgende se livesendingen? Ejeren altid; andre kun med den
+ * rigtige nøgle (k) fra delingslinket (app/share_token.php).
  */
 function live_can_view(array $event, ?int $sessionUserId, string $key): bool
 {
     if ($sessionUserId !== null && $sessionUserId === (int) $event['user_id']) {
         return true;
     }
-    if ($event['visibility'] === 'public') {
-        return true;
-    }
 
-    return $key !== '' && !empty($event['share_token']) && hash_equals((string) $event['share_token'], $key);
+    return share_token_check($event['share_token'] ?? null, $key);
 }
 
 /**
@@ -94,7 +91,7 @@ function live_view_payload(PDO $pdo, array $event, bool $isOwner, string $client
                 s.started_at <= :c1 AS started_visible,
                 s.ended_at IS NOT NULL AND s.ended_at <= :c2 AS ended_visible,
                 FLOOR(UNIX_TIMESTAMP(LEAST(s.last_contact_at, :c3)) * 1000) AS contact_ms,
-                r.public_id AS route_public_id, r.title AS route_title, r.visibility AS route_visibility,
+                r.public_id AS route_public_id, r.title AS route_title,
                 r.share_token AS route_share_token,
                 r.gpx_file_path AS route_gpx, r.updated_at AS route_updated,
                 pr.gpx_file_path AS planned_gpx, pr.updated_at AS planned_updated
@@ -137,7 +134,7 @@ function live_view_payload(PDO $pdo, array $event, bool $isOwner, string $client
         $stages[] = ['row' => $row, 'state' => $state, 'route_shown' => $routeShown];
         $versionParts[] = implode(':', [
             $row['id'], $row['position'], $row['title'], $state,
-            $routeShown ? $row['route_public_id'] . '@' . $row['route_updated'] . '@' . $row['route_visibility'] . ($row['route_share_token'] !== null ? 's' : '') : '',
+            $routeShown ? $row['route_public_id'] . '@' . $row['route_updated'] . ($row['route_share_token'] !== null ? 's' : '') : '',
             $row['planned_gpx'] !== null ? $row['planned_updated'] : '',
         ]);
     }
@@ -230,11 +227,11 @@ function live_view_payload(PDO $pdo, array $event, bool $isOwner, string $client
         $payload['stages'] = [];
         foreach ($stages as $st) {
             $row = $st['row'];
-            // Ejeren og offentlige spor: almindeligt link. Private spor: med
-            // del-linket (se live_sync()), hvis ejeren ikke har slettet det.
+            // Ejeren: almindeligt link. Andre: med sporets del-link (se
+            // live_sync()), hvis ejeren ikke har slettet det.
             $routeLink = null;
             if ($st['route_shown']) {
-                if ($isOwner || $row['route_visibility'] === 'public') {
+                if ($isOwner) {
                     $routeLink = '/route-view.php?id=' . $row['route_public_id'];
                 } elseif ($row['route_share_token'] !== null) {
                     $routeLink = '/route-view.php?id=' . $row['route_public_id'] . '&share=' . $row['route_share_token'];
@@ -395,7 +392,7 @@ function live_stage_for_view(PDO $pdo, array $event, int $position, bool $isOwne
         "SELECT s.id, s.position, s.title, s.status, s.started_at,
                 s.started_at <= :c1 AS started_visible,
                 s.ended_at IS NOT NULL AND s.ended_at <= :c2 AS ended_visible,
-                r.public_id AS route_public_id, r.visibility AS route_visibility, r.share_token AS route_share_token
+                r.public_id AS route_public_id, r.share_token AS route_share_token
          FROM live_stages s
          LEFT JOIN routes r ON r.id = s.route_id AND r.status = 'active'
          WHERE s.event_id = :eid AND s.position = :pos
@@ -409,7 +406,7 @@ function live_stage_for_view(PDO $pdo, array $event, int $position, bool $isOwne
 
     $link = null;
     if ($row['ended_visible'] && $row['route_public_id'] !== null) {
-        if ($isOwner || $row['route_visibility'] === 'public') {
+        if ($isOwner) {
             $link = '/route-view.php?id=' . $row['route_public_id'];
         } elseif ($row['route_share_token'] !== null) {
             $link = '/route-view.php?id=' . $row['route_public_id'] . '&share=' . $row['route_share_token'];

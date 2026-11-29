@@ -116,9 +116,8 @@ $palette = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#0891b2', '#
         <div class="live-status" id="live-status" data-status=""><span class="live-dot" aria-hidden="true"></span><span id="live-status-text">Henter …</span></div>
         <div class="meta" id="live-updated"></div>
         <?php if ($isOwner): ?>
-            <div class="meta">Du ser alt uden forsinkelse.<?php if ((int) $event['delay_minutes'] > 0): ?> Andre ser det <?= (int) $event['delay_minutes'] ?> min. senere.<?php endif; ?><?php if ($event['visibility'] !== 'public'): ?> Kun personer med linket kan se siden.<?php endif; ?></div>
+            <div class="meta">Du ser alt uden forsinkelse.<?php if ((int) $event['delay_minutes'] > 0): ?> Andre ser det <?= (int) $event['delay_minutes'] ?> min. senere.<?php endif; ?> Kun personer med linket kan se siden.</div>
         <?php endif; ?>
-        <div class="meta"><?= $e((string) $event['owner_name']) ?></div>
 
         <?php if (!empty($event['description'])): ?>
             <p><?= nl2br($e((string) $event['description'])) ?></p>

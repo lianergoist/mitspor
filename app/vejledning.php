@@ -40,7 +40,7 @@ function vejledning_kapitler(): array
         'del-turen' => [
             'titel' => 'Del turen med vennerne',
             'seo'   => 'Del din tur eller rute med et link',
-            'kort'  => 'Send et link til turen, eller vis den for alle.',
+            'kort'  => 'Send et link til turen, så dem, du vælger, kan se den.',
             'enhed' => 'mobil', 'klar' => true,
         ],
         'farligt-sted' => [
@@ -70,19 +70,13 @@ function vejledning_kapitler(): array
         'alle-ture' => [
             'titel' => 'Del alle dine ruter',
             'seo'   => 'Del alle dine ture og ruter med ét link',
-            'kort'  => 'Ét link til alle dine ture, også de private.',
+            'kort'  => 'Ét link til alle dine ture og grupper.',
             'enhed' => 'begge', 'klar' => true,
         ],
         'planlaeg' => [
             'titel' => 'Tegn en rute',
             'seo'   => 'Tegn en rute på kortet, og hent den som GPX til dit ur',
             'kort'  => 'Tegn en rute på kortet, og send den til dem, du skal af sted med.',
-            'enhed' => 'begge', 'klar' => true,
-        ],
-        'find-tur' => [
-            'titel' => 'Offentlige ruter',
-            'seo'   => 'Find offentlige ruter, og hent dem som GPX til dit ur',
-            'kort'  => 'Kig på andres ture, og hent en til dit ur.',
             'enhed' => 'begge', 'klar' => true,
         ],
         'puls' => [

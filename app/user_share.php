@@ -15,6 +15,8 @@ declare(strict_types=1);
  * Kun sitet (med session) bruger dette; API'et starter ingen session.
  */
 
+require_once __DIR__ . '/share_token.php';
+
 const USER_SHARE_SESSION_KEY = 'alle_del';
 
 /**
@@ -24,19 +26,25 @@ const USER_SHARE_SESSION_KEY = 'alle_del';
  */
 function user_share_find_owner(PDO $pdo, string $token): ?array
 {
-    if (!preg_match('/^[0-9a-f]{48}$/', $token)) {
+    if (!share_token_valid_format($token)) {
         return null;
     }
 
     $stmt = $pdo->prepare(
-        "SELECT id, display_name FROM users
+        "SELECT id, display_name, all_share_token FROM users
          WHERE all_share_token = :token AND status = 'active'
          LIMIT 1"
     );
     $stmt->execute(['token' => $token]);
     $user = $stmt->fetch();
 
-    return $user ? ['id' => (int) $user['id'], 'display_name' => (string) $user['display_name']] : null;
+    // share_token_check() sammenligner nøjagtigt (databasen skelner ikke
+    // mellem store og små bogstaver) og tæller forkerte forsøg.
+    if (!share_token_check($user ? (string) $user['all_share_token'] : null, $token)) {
+        return null;
+    }
+
+    return ['id' => (int) $user['id'], 'display_name' => (string) $user['display_name']];
 }
 
 /** Gem en gyldig nøgle i den besøgendes session. */

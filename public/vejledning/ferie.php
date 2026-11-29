@@ -80,22 +80,18 @@ echo vj_overskrift('ferie');
             <li><strong>Glemte du en dag?</strong> Tryk på <strong>+ Tilføj etaper</strong>.</li>
             <li><strong>Hører en tur ikke med?</strong> Tryk på det røde <strong>×</strong>. Turen forsvinder ikke,
             den er bare ikke en del af gruppen længere.</li>
-            <li><strong>Synlighed:</strong> gør alle etaperne private eller offentlige på én gang.</li>
         </ul>
         <p>Tryk på <strong class="knap">Gem</strong>.</p>
-    ', vj_billede('web-gruppe-rediger.webp', 'Dialogen Rediger gruppe med etaperne og valget af synlighed fremhævet')) ?>
+    ', vj_billede('web-gruppe-rediger.webp', 'Dialogen Rediger gruppe med etaperne')) ?>
 
     </div>
 
     <?= vj_godt('Vis ferien for familien', '
-        <p>Andre kan kun se de etaper, der er <strong>offentlige</strong>. Er alle etaper private, kan kun du se gruppen.</p>
-        <ul>
-            <li>Vil du vise ferien for alle, så vælg <strong>Offentlig</strong> under Synlighed i
-            <strong>Rediger gruppe</strong>. Så kommer den med på kortet på mitspor.dk som én tur. Tryk derefter
-            på <strong>del-knappen</strong> øverst på gruppens side, og send linket.</li>
-            <li>Vil du hellere beholde den privat, kan du sende et link til alle dine ture med
-            <strong>Del alle mine ruter</strong>. Se <a href="/vejledning/alle-ture.php">Del alle dine ruter</a>.</li>
-        </ul>
+        <p>Gruppen er privat, som alle ture. Vil du vise ferien for andre, så tryk på <strong>Del link</strong>
+        øverst på gruppens side eller blandt gruppens værktøjer i kontrolpanelet, og send linket. Med linket kan
+        de se gruppen og alle etaperne.</p>
+        <p>Du kan også sende et link til alle dine ture med <strong>Del alle mine ruter</strong>. Se
+        <a href="/vejledning/alle-ture.php">Del alle dine ruter</a>.</p>
     ') ?>
 
     <?= vj_godt('Grupper bliver også til af sig selv', '

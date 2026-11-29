@@ -43,8 +43,7 @@ echo vj_overskrift('udseende');
     <?= vj_trin('Vælg aktivitet og figur', '
         <ul>
             <li><strong>Aktivitetstype:</strong> hvad du lavede, fx Løb, Cykling eller Kajak. Den bestemmer, om turen kommer
-            med, når nogen vælger <strong>Ruter på vand</strong> eller <strong>Ruter på land</strong> på kortet over
-            offentlige ture.</li>
+            med, når man vælger <strong>Ruter på vand</strong> eller <strong>Ruter på land</strong> på kortet.</li>
             <li><strong>Markør på kortet:</strong> figuren, der står ved turens start og bevæger sig langs turen, når den
             afspilles. <strong>Standard</strong> passer til aktiviteten. <strong>Emoji (K)</strong> og
             <strong>Emoji (M)</strong> er en kvinde eller en mand, og der er nåle i flere farver.</li>
@@ -62,8 +61,6 @@ echo vj_overskrift('udseende');
     <?= vj_godt('Det kan du også ændre i Rediger metadata', '
         <ul>
             <li><strong>Type:</strong> rute eller spor. Se forskellen i <a href="/vejledning/planlaeg.php">Tegn en rute</a>.</li>
-            <li><strong>Synlighed</strong>, <strong>download</strong> og om du vil være <strong>anonym</strong>. Se
-            <a href="/vejledning/del-turen.php">Del turen med vennerne</a>.</li>
             <li><strong>Gruppe:</strong> hvilken ferie eller tur over flere dage turen hører til. Se
             <a href="/vejledning/ferie.php">Grupper og etaper</a>.</li>
         </ul>

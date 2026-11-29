@@ -14,16 +14,13 @@ declare(strict_types=1);
 //           title: 'Min tur',
 //           description: '',
 //           activity_type_id: '1',
-//           visibility: 'private',
-//           allow_download: '1',         // udelades/valgfri
-//           public_notice_ack: '1',      // kun nødvendigt første gang
 //       }),
 //   }).then(r => r.json());
 //
 // Ved en EKSISTERENDE rute (route_id sat) udelader editoren metadata:
 // hvis 'title' ikke er med i POST, bruges de værdier, der allerede ligger
-// i databasen (titel, beskrivelse, aktivitet, type, synlighed, download,
-// anonym) — metadata ændres i kontrolpanelet, ikke i editoren. Gruppe
+// i databasen (titel, beskrivelse, aktivitet, type) — metadata ændres i
+// kontrolpanelet, ikke i editoren. Gruppe
 // røres kun, hvis 'group_id' sendes med.
 // =====================================================================
 
@@ -65,10 +62,6 @@ $title          = (string) ($_POST['title'] ?? '');
 $description    = (string) ($_POST['description'] ?? '');
 $activityTypeId = (int) ($_POST['activity_type_id'] ?? 0);
 $routeType = (string) ($_POST['route_type'] ?? 'rute');
-$visibility     = (string) ($_POST['visibility'] ?? 'private');
-$allowDownload  = isset($_POST['allow_download']) && $_POST['allow_download'] !== '0' && $_POST['allow_download'] !== '';
-$hideUploaderName = isset($_POST['hide_uploader_name']) && $_POST['hide_uploader_name'] !== '0' && $_POST['hide_uploader_name'] !== '';
-$publicAck      = isset($_POST['public_notice_ack']) && $_POST['public_notice_ack'] !== '0' && $_POST['public_notice_ack'] !== '';
 $thinInterval = isset($_POST['thin_interval']) && $_POST['thin_interval'] !== '' ? (int) $_POST['thin_interval'] : null;
 // Markør: kun hvis kalderen sender feltet med (upload-dialogen). Tom = aktivitetens standard.
 $markerIcon = array_key_exists('marker_icon', $_POST) ? (string) $_POST['marker_icon'] : null;
@@ -143,7 +136,7 @@ if ($routePublicId !== '') {
     // nuværende værdier, så update_route() kun ændrer selve GPX-filen.
     if (!array_key_exists('title', $_POST)) {
         $stmt = $pdo->prepare(
-            'SELECT title, description, activity_type_id, route_type, visibility, allow_download, hide_uploader_name
+            'SELECT title, description, activity_type_id, route_type
              FROM routes WHERE id = :id LIMIT 1'
         );
         $stmt->execute(['id' => $internalRouteId]);
@@ -156,12 +149,6 @@ if ($routePublicId !== '') {
         $description      = (string) ($current['description'] ?? '');
         $activityTypeId   = (int) $current['activity_type_id'];
         $routeType        = (string) $current['route_type'];
-        $visibility       = (string) $current['visibility'];
-        $allowDownload    = (bool) $current['allow_download'];
-        $hideUploaderName = (bool) $current['hide_uploader_name'];
-        // En allerede offentlig rute er tidligere bekræftet (GDPR-notitsen),
-        // og synligheden ændres ikke her.
-        $publicAck        = $visibility === 'public';
     }
 } else {
     $internalRouteId = 0;
@@ -176,10 +163,6 @@ if ($internalRouteId > 0) {
         $title,
         $description,
         $activityTypeId,
-        $visibility,
-        $allowDownload,
-        $publicAck,
-        $hideUploaderName,
         $thinInterval,
         $routeType,
         $enabledDataFields,
@@ -193,10 +176,6 @@ if ($internalRouteId > 0) {
         $title,
         $description,
         $activityTypeId,
-        $visibility,
-        $allowDownload,
-        $publicAck,
-        $hideUploaderName,
         $routeType,
         $enabledDataFields,
         $enabledFunctions

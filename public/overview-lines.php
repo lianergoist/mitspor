@@ -2,11 +2,11 @@
 declare(strict_types=1);
 
 /**
- * Forenklede ruter til oversigtskortet på forsiden.
+ * Forenklede ruter til kortet (kort.php).
  *
- *   GET overview-lines.php?ids=12345678,87654321&level=1
+ *   GET overview-lines.php?ids=12345678,87654321&level=1&mine=1
  *
- *   ids    højst 60 offentlige rute-id'er (kommasepareret)
+ *   ids    højst 60 rute-id'er (kommasepareret)
  *   level  0 = grov, 1 = mellem, 2 = fin (vælges efter kortets zoom)
  *
  * Svar: { "lines": { "<id>": [[lat, lon], ...] }, "pending": ["<id>", ...] }
@@ -16,14 +16,14 @@ declare(strict_types=1);
  * beregnes højst et par stykker pr. forespørgsel, så en pludselig
  * strøm af nye ruter ikke belaster serveren.
  *
- * Kun aktive, OFFENTLIGE ruter udleveres. Ingen cookies, ingen session,
- * ingen skrivning til databasen.
+ * Alle ruter er private, så der skal være en af:
  *
- * Med mine=1 (kortet "Mine ruter", kort.php?mine=1) udleveres i stedet den
- * indloggede brugers egne ruter, også de private. Kun her læses sessionen.
+ * - mine=1 (kortet "Mine ruter"): den indloggede brugers egne ruter.
+ *   Kun her læses sessionen.
+ * - alle=<nøgle> (kort.php?alle=…, "Del alle mine ruter"): alle ruter fra
+ *   brugeren bag nøglen (app/user_share.php).
  *
- * Med alle=<nøgle> (kort.php?alle=…, "Del alle mine ruter") udleveres alle
- * ruter fra brugeren bag nøglen, også de private (app/user_share.php).
+ * Ingen skrivning til databasen.
  */
 
 require_once __DIR__ . '/../app/db.php';
@@ -55,7 +55,6 @@ if (!$ids) {
     exit;
 }
 
-$mine = isset($_GET['mine']);
 $alleToken = (string) ($_GET['alle'] ?? '');
 $params = $ids;
 if ($alleToken !== '') {
@@ -65,10 +64,9 @@ if ($alleToken !== '') {
         echo json_encode(['lines' => new stdClass(), 'pending' => []]);
         exit;
     }
-    $mine = true; // privat cache, som for egne ruter
     $access = 'user_id = ?';
     $params[] = $alleOwner['id'];
-} elseif ($mine) {
+} else {
     session_start();
     $userId = (int) ($_SESSION['user_id'] ?? 0);
     session_write_close();
@@ -79,8 +77,6 @@ if ($alleToken !== '') {
     }
     $access = 'user_id = ?';
     $params[] = $userId;
-} else {
-    $access = "visibility = 'public'";
 }
 
 $placeholders = implode(',', array_fill(0, count($ids), '?'));
@@ -120,6 +116,6 @@ foreach ($routes as $route) {
 if ($pending) {
     header('Cache-Control: no-store');
 } else {
-    header($mine ? 'Cache-Control: private, max-age=120' : 'Cache-Control: public, max-age=120');
+    header('Cache-Control: private, max-age=120');
 }
 echo json_encode(['lines' => (object) $lines, 'pending' => $pending]);

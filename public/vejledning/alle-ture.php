@@ -3,17 +3,17 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../app/vejledning.php';
 
-vejledning_start('alle-ture', 'Del alle dine ruter', 'Send ét link, der viser alle dine ture på MitSpor, også de private. Trin for trin.');
+vejledning_start('alle-ture', 'Del alle dine ruter', 'Send ét link, der viser alle dine ture på MitSpor. Trin for trin.');
 echo vj_overskrift('alle-ture');
 ?>
     <p class="vj-situation">
-        Farmor vil gerne følge med i alle dine ture, også dem, du ikke viser for alle. Hun har ingen konto,
+        Farmor vil gerne følge med i alle dine ture. Hun har ingen konto,
         og du gider ikke sende et nyt link, hver gang du har været ude.
     </p>
 
     <p>
-        Med <strong>Del alle mine ruter</strong> får du ét link til et kort med alle dine ture og grupper,
-        også de private. Det gælder også de ture, du optager fremover. Farmor skal bare gemme linket og åbne det,
+        Med <strong>Del alle mine ruter</strong> får du ét link til et kort med alle dine ture og grupper.
+        Det gælder også de ture, du optager fremover. Farmor skal bare gemme linket og åbne det,
         når hun vil se, hvad du har lavet.
     </p>
 
@@ -38,13 +38,12 @@ echo vj_overskrift('alle-ture');
     ', vj_billede('web-delalle-dialog.webp', 'Dialogen Del alle mine ruter med linket og knappen Kopiér')) ?>
 
     <?= vj_trin('Det ser farmor', '
-        <p>Når farmor åbner linket, ser hun et kort med alle dine ture. Øverst står dit navn. Hun kan zoome ind og
+        <p>Når farmor åbner linket, ser hun et kort med alle dine ture. Øverst står <strong>Delte ruter</strong>. Hun kan zoome ind og
         trykke på en tur for at åbne den.</p>
     ', vj_billede('web-delalle-kort.webp', 'Kortet med alle demokontoens ture og overskriften MitSpor Demos ruter', 'Kortet, som farmor ser det.')) ?>
 
-    <?= vj_trin('Også de private ture', '
-        <p>Farmor kan også åbne dine private ture fra kortet, præcis som du selv kan. Har du tilladt download af en
-        tur, kan hun også hente den. Ellers kan hun kun se den.</p>
+    <?= vj_trin('Åbn en tur', '
+        <p>Farmor kan åbne dine ture fra kortet, præcis som du selv kan, og hente dem som GPX-fil.</p>
     ', vj_billede('web-delalle-rute.webp', 'En privat kajaktur, åbnet fra kortet uden at være logget ind')) ?>
 
     </div>
@@ -53,7 +52,7 @@ echo vj_overskrift('alle-ture');
         <ul>
             <li><strong>Nyt link</strong> laver et nyt link. Det gamle holder op med at virke med det samme, også for
             dem, der allerede har det åbent. Send så det nye link til dem, der stadig skal have det.</li>
-            <li><strong>Slet link</strong> fjerner linket helt. Så kan ingen længere se dine private ture.</li>
+            <li><strong>Slet link</strong> fjerner linket helt. Så kan ingen længere se dine ture.</li>
         </ul>
     ') ?>
 
@@ -63,7 +62,7 @@ echo vj_overskrift('alle-ture');
     ') ?>
 
     <?= vj_godt('Linket virker gennem kortet', '
-        <p>Det er linket til kortet, der giver adgang. Kopierer farmor adressen på en enkelt privat tur og sender
+        <p>Det er linket til kortet, der giver adgang. Kopierer farmor adressen på en enkelt tur og sender
         den videre, virker den ikke for andre. Vil du dele én bestemt tur, så brug hellere
         <a href="/vejledning/del-turen.php">Del link på turen</a>.</p>
     ') ?>

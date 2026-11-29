@@ -15,7 +15,7 @@ if (empty($_SESSION['user_id'])) {
 
 $pdo = get_db();
 $stmt = $pdo->prepare(
-    "SELECT public_id AS id, title, visibility
+    "SELECT public_id AS id, title
      FROM routes
      WHERE user_id = :user_id AND status = 'active'
      ORDER BY created_at DESC"

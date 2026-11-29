@@ -7,7 +7,7 @@
    eksisterende rute) eller ?new=1 (tegn en ny rute).
 
    - En ny rute findes kun i hukommelsen, indtil brugeren klikker Gem
-     første gang. Da åbnes en lille dialog med titel/type/synlighed, og
+     første gang. Da åbnes en lille dialog med titel og type, og
      ruten oprettes via editor-save.php. Derefter skifter adressen til
      ?route=<id>, og alle senere Gem er almindelige opdateringer.
    - Ved en eksisterende rute sendes ingen metadata ved Gem —
@@ -1363,11 +1363,7 @@
       title: title,
       description: "",
       activity_type_id: String(routeMeta ? routeMeta.activity_type_id : el("meta-activity").value),
-      route_type: document.querySelector('input[name="save-selection-type"]:checked').value,
-      visibility: "private",
-      allow_download: "0",
-      hide_uploader_name: "0",
-      public_notice_ack: "0"
+      route_type: document.querySelector('input[name="save-selection-type"]:checked').value
     });
 
     try {
@@ -1607,8 +1603,8 @@
 
     el("split-heading").textContent = groupMode ? "Del etaper" : "Gem etaperne som gruppe";
     el("split-intro").textContent = groupMode
-      ? "Den etape, du deler, bliver del 1 og beholder sit link. De øvrige dele oprettes som nye ruter med samme aktivitet, type, synlighed og markør. Waypoints kommer med i den del, de ligger nærmest."
-      : "Den rute, du redigerer, bliver etape 1 og beholder sit link. De øvrige etaper oprettes som nye ruter med samme aktivitet, type, synlighed og markør. Waypoints kommer med i den etape, de ligger nærmest.";
+      ? "Den etape, du deler, bliver del 1 og beholder sit link. De øvrige dele oprettes som nye ruter med samme aktivitet, type og markør. Waypoints kommer med i den del, de ligger nærmest."
+      : "Den rute, du redigerer, bliver etape 1 og beholder sit link. De øvrige etaper oprettes som nye ruter med samme aktivitet, type og markør. Waypoints kommer med i den etape, de ligger nærmest.";
 
     const list = el("split-stage-list");
     list.innerHTML = "";
@@ -2641,26 +2637,15 @@
       activityTypeId: el("meta-activity").value,
       // null = ingen gruppevælger på siden (brugeren har ingen grupper) -> sendes ikke
       groupId: el("meta-group") ? el("meta-group").value : null,
-      routeType: document.querySelector('input[name="meta-route-type"]:checked').value,
-      visibility: document.querySelector('input[name="meta-visibility"]:checked').value,
-      allowDownload: el("meta-allow-download").checked,
-      hideUploaderName: el("meta-hide-uploader-name") ? el("meta-hide-uploader-name").checked : false,
-      publicNoticeAck: el("meta-public-notice-ack") ? el("meta-public-notice-ack").checked : false
+      routeType: document.querySelector('input[name="meta-route-type"]:checked').value
     };
   }
 
-  // Delt adfærd (med kontrolpanelets tilsvarende dialog) for GDPR-boks,
-  // "vær anonym"-felt og advarslen om tidsstempler i en downloadbar
-  // Rute — se assets/route-meta-dialog.js.
+  // Delt adfærd (med kontrolpanelets upload-dialog) for advarslen om
+  // tidsstempler i en Rute — se assets/route-meta-dialog.js.
   const metaBehavior = RouteMetaDialog.init({
     routeTypeRute: "meta-route-type-rute",
-    visibilityPublic: "meta-visibility-public",
-    visibilityPrivate: "meta-visibility-private",
-    allowDownload: "meta-allow-download",
-    publicNotice: "public-notice-field",
-    anonymousField: "meta-anonymous-field",
-    timeInRuteNotice: "meta-time-in-rute-notice",
-    publicNoticeAck: "meta-public-notice-ack"
+    timeInRuteNotice: "meta-time-in-rute-notice"
   });
 
   // Åbner dialogen, der bruges til første gem af en NY rute.
@@ -2708,10 +2693,6 @@
     if (el("meta-group")) el("meta-group").value = routeMeta.group_id || "";
     const typeRadio = el(routeMeta.route_type === "spor" ? "meta-route-type-spor" : "meta-route-type-rute");
     typeRadio.checked = true;
-    el(routeMeta.visibility === "public" ? "meta-visibility-public" : "meta-visibility-private").checked = true;
-    el("meta-allow-download").checked = !!routeMeta.allow_download;
-    el("meta-hide-uploader-name").checked = !!routeMeta.hide_uploader_name;
-    metaBehavior.setLoadedVisibility(routeMeta.visibility);
     metaBehavior.setHasTimeData(!!state && window.GpxTools.detectFields(toolGpx()).indexOf("time") !== -1);
     if (!el("edit-meta-dialog").open) el("edit-meta-dialog").showModal();
   }
@@ -2723,11 +2704,7 @@
       title: meta.title,
       description: meta.description,
       activity_type_id: meta.activityTypeId,
-      route_type: meta.routeType,
-      visibility: meta.visibility,
-      allow_download: meta.allowDownload ? "1" : "0",
-      hide_uploader_name: meta.hideUploaderName ? "1" : "0",
-      public_notice_ack: meta.publicNoticeAck ? "1" : "0"
+      route_type: meta.routeType
     });
     if (meta.groupId !== null && meta.groupId !== undefined) body.append("group_id", meta.groupId);
 
@@ -2742,9 +2719,6 @@
       description: meta.description,
       activity_type_id: parseInt(meta.activityTypeId, 10),
       route_type: meta.routeType,
-      visibility: meta.visibility,
-      allow_download: meta.allowDownload,
-      hide_uploader_name: meta.hideUploaderName,
       group_id: meta.groupId !== null && meta.groupId !== undefined ? meta.groupId : routeMeta.group_id
     });
     if (groupMode) return; // titlen øverst er gruppens
@@ -2768,7 +2742,6 @@
 
     setCurrentRouteId(null);
     metaConfirmed = false;
-    metaBehavior.setLoadedVisibility("private");
     setRouteTitleLabel("");
 
     loadState(newState, "Ny rute (ugemt)");
@@ -3181,7 +3154,7 @@
         return false;
       }
 
-      // Første gem: lad brugeren sætte titel, type og synlighed.
+      // Første gem: lad brugeren sætte titel og type.
       if (!metaConfirmed) {
         openNewRouteMetaDialog();
         return false;
@@ -3190,12 +3163,6 @@
       meta = getMetaFromForm();
 
       if (!meta.title || meta.title.trim().length < 2) {
-        metaConfirmed = false;
-        openNewRouteMetaDialog();
-        return false;
-      }
-
-      if (meta.visibility === "public" && !meta.publicNoticeAck) {
         metaConfirmed = false;
         openNewRouteMetaDialog();
         return false;
@@ -3223,10 +3190,6 @@
       body.append("description", meta.description);
       body.append("activity_type_id", meta.activityTypeId);
       body.append("route_type", meta.routeType);
-      body.append("visibility", meta.visibility);
-      body.append("allow_download", meta.allowDownload ? "1" : "0");
-      body.append("hide_uploader_name", meta.hideUploaderName ? "1" : "0");
-      body.append("public_notice_ack", meta.publicNoticeAck ? "1" : "0");
       if (meta.groupId !== null && meta.groupId !== undefined) body.append("group_id", meta.groupId);
     }
 
@@ -3251,15 +3214,11 @@
         // (uden at genindlæse siden), og alle senere Gem er opdateringer.
         metaConfirmed = true;
         setRouteTitleLabel(meta.title);
-        metaBehavior.setLoadedVisibility(meta.visibility);
         routeMeta = {
           title: meta.title.trim(),
           description: meta.description,
           activity_type_id: parseInt(meta.activityTypeId, 10),
           route_type: meta.routeType,
-          visibility: meta.visibility,
-          allow_download: meta.allowDownload,
-          hide_uploader_name: meta.hideUploaderName,
           group_id: meta.groupId || ""
         };
         try {
@@ -3461,10 +3420,6 @@
           showMetaDialogError("Titlen skal være mindst 2 tegn.");
           return;
         }
-        if (!metaBehavior.requireGdprAckIfPublic()) {
-          return;
-        }
-
         if (currentRouteId) {
           btnSaveMetaDialog.disabled = true;
           try {
@@ -3575,7 +3530,7 @@
     el("ele-fetch").addEventListener("click", fetchEle);
     el("ele-delete").addEventListener("click", deleteEle);
 
-    // ---- Hjælp-dialog for metadata (Rute/Spor og synlighed) ----
+    // ---- Hjælp-dialog for metadata (Rute eller Spor) ----
     const metaHelpDialog = el("meta-help-dialog");
     const btnOpenMetaHelp = el("btn-open-meta-help");
     const btnCloseMetaHelp = el("btn-close-meta-help");

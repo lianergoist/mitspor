@@ -502,10 +502,6 @@ function markerDefaultPreview(select, box) {
             description: '',
             activity_type_id: document.getElementById('upload-activity').value,
             route_type: document.querySelector('#upload-form input[name="route_type"]:checked').value,
-            visibility: document.querySelector('#upload-form input[name="visibility"]:checked').value,
-            allow_download: document.getElementById('upload-allow-download').checked ? '1' : '0',
-            hide_uploader_name: document.getElementById('upload-hide-uploader-name').checked ? '1' : '0',
-            public_notice_ack: noticeCheckbox.checked ? '1' : '0',
             marker_icon: selectedUploadMarker()
         };
 
@@ -573,7 +569,6 @@ function markerDefaultPreview(select, box) {
         );
     }
 
-    var noticeCheckbox = document.getElementById('upload-public-notice-ack');
     var routeTypeRuteRadio = document.getElementById('upload-route-type-rute');
     var routeTypeSporRadio = document.getElementById('upload-route-type-spor');
     var fileHasTimeData = false;
@@ -584,13 +579,7 @@ function markerDefaultPreview(select, box) {
 
     var metaBehavior = RouteMetaDialog.init({
         routeTypeRute: 'upload-route-type-rute',
-        visibilityPublic: 'upload-visibility-public',
-        visibilityPrivate: 'upload-visibility-private',
-        allowDownload: 'upload-allow-download',
-        publicNotice: 'upload-public-notice',
-        anonymousField: 'upload-anonymous',
-        timeInRuteNotice: 'upload-time-in-rute-notice',
-        publicNoticeAck: 'upload-public-notice-ack'
+        timeInRuteNotice: 'upload-time-in-rute-notice'
     });
 
     function updateTimeInRuteNotice() {
@@ -616,9 +605,6 @@ function markerDefaultPreview(select, box) {
         updateUploadDefaultMarker();
         form.hidden = false;
         errorsEl.hidden = true;
-        // Formularen er lige nulstillet til default (privat) — så
-        // GDPR-boksen skal ikke forblive forudfyldt fra en tidligere upload.
-        metaBehavior.setLoadedVisibility('private');
         pendingGpxContent = null;
         fileHasTimeData = false;
         metaBehavior.setHasTimeData(false);
@@ -691,10 +677,6 @@ function markerDefaultPreview(select, box) {
             description: document.getElementById('upload-description').value,
             activity_type_id: document.getElementById('upload-activity').value,
             route_type: document.querySelector('#upload-form input[name="route_type"]:checked').value,
-            visibility: document.querySelector('#upload-form input[name="visibility"]:checked').value,
-            allow_download: document.getElementById('upload-allow-download').checked ? '1' : '0',
-            hide_uploader_name: document.getElementById('upload-hide-uploader-name').checked ? '1' : '0',
-            public_notice_ack: noticeCheckbox.checked ? '1' : '0',
             marker_icon: selectedUploadMarker()
         });
 
@@ -722,10 +704,6 @@ function markerDefaultPreview(select, box) {
         if (!fileInput.files[0]) {
             errorsEl.textContent = 'Vælg en GPX-fil.';
             errorsEl.hidden = false;
-            return;
-        }
-
-        if (!metaBehavior.requireGdprAckIfPublic()) {
             return;
         }
 
@@ -1071,12 +1049,7 @@ function markerDefaultPreview(select, box) {
     var editForm = document.getElementById('group-edit-form');
     var editErrors = document.getElementById('group-edit-errors');
     var orderList = document.getElementById('group-order-list');
-    var visPublic = document.getElementById('group-vis-public');
-    var visPrivate = document.getElementById('group-vis-private');
-    var visMixed = document.getElementById('group-vis-mixed');
-    var visAck = document.getElementById('group-vis-ack');
     var currentGroupId = null;
-    var loadedVisibility = null; // 'public', 'private' eller null (blandet)
     var loadedOrder = '';        // etapernes id'er, som de var ved åbning
     var loadedIds = [];
 
@@ -1088,14 +1061,6 @@ function markerDefaultPreview(select, box) {
     var addFilter = document.getElementById('group-add-filter');
     var addList = document.getElementById('group-add-list');
 
-    // Samme opførsel som synligheden i "Rediger metadata": GDPR-boksen vises
-    // ved Offentlig og er forudfyldt, hvis alle etaper allerede er offentlige.
-    var visBehavior = RouteMetaDialog.init({
-        visibilityPublic: 'group-vis-public',
-        visibilityPrivate: 'group-vis-private',
-        publicNotice: 'group-vis-notice',
-        publicNoticeAck: 'group-vis-ack'
-    });
     var sortable = null;
     bindDialogClose(editDialog, document.getElementById('group-edit-close'));
 
@@ -1130,12 +1095,6 @@ function markerDefaultPreview(select, box) {
             nyt.className = 'go-new';
             nyt.textContent = 'ny';
             li.appendChild(nyt);
-        }
-        if (r.visibility === 'private') {
-            var priv = document.createElement('span');
-            priv.className = 'go-private';
-            priv.textContent = 'privat';
-            li.appendChild(priv);
         }
 
         [['up', '\u25B2', 'Flyt op'], ['down', '\u25BC', 'Flyt ned']].forEach(function (def) {
@@ -1260,12 +1219,6 @@ function markerDefaultPreview(select, box) {
                     currentGroupId = data.group_id;
                     document.getElementById('group-edit-title').value = data.title;
                     document.getElementById('group-edit-description').value = data.description || '';
-                    var pub = data.routes.filter(function (r) { return r.visibility === 'public'; }).length;
-                    loadedVisibility = pub === data.routes.length ? 'public' : (pub === 0 ? 'private' : null);
-                    visPublic.checked = loadedVisibility === 'public';
-                    visPrivate.checked = loadedVisibility === 'private';
-                    visMixed.hidden = loadedVisibility !== null;
-                    visBehavior.setLoadedVisibility(loadedVisibility === 'public' ? 'public' : 'private');
                     renderOrder(data.routes);
                     loadedOrder = currentOrder();
                     loadedIds = stageIds();
@@ -1287,9 +1240,8 @@ function markerDefaultPreview(select, box) {
         return Array.prototype.map.call(orderList.children, function (li) { return li.getAttribute('data-id'); }).join(',');
     }
 
-    // "Gem": titel og beskrivelse, nye og fjernede etaper, rækkefølgen, hvis
-    // den er ændret, og synligheden, hvis der er valgt en anden end den,
-    // etaperne har nu (gælder også nye etaper).
+    // "Gem": titel og beskrivelse, nye og fjernede etaper og rækkefølgen,
+    // hvis den er ændret.
     editForm.addEventListener('submit', function (ev) {
         ev.preventDefault();
         editErrors.hidden = true;
@@ -1303,10 +1255,6 @@ function markerDefaultPreview(select, box) {
             post({ action: 'dissolve', group_id: currentGroupId }).then(done).catch(failed);
             return;
         }
-
-        var visibility = visPublic.checked ? 'public' : (visPrivate.checked ? 'private' : null);
-        var changeVisibility = visibility !== null && visibility !== loadedVisibility;
-        if (changeVisibility && !visBehavior.requireGdprAckIfPublic()) return;
 
         // Hvert trin kører kun, hvis det forrige lykkedes.
         function then(chain, step) {
@@ -1331,14 +1279,6 @@ function markerDefaultPreview(select, box) {
             var order = currentOrder();
             if (!data.success || order === loadedOrder) return data;
             return post({ action: 'reorder', group_id: currentGroupId, route_ids: order });
-        }).then(function (data) {
-            if (!data.success || !changeVisibility) return data;
-            return post({
-                action: 'set_visibility',
-                group_id: currentGroupId,
-                visibility: visibility,
-                public_notice_ack: visAck.checked ? '1' : '0'
-            });
         }).then(done).catch(failed);
     });
 
@@ -1436,7 +1376,7 @@ function markerDefaultPreview(select, box) {
             title: 'Vis rute på kort',
             text: [
                 'Åbner rutens egen side med kortet og de visninger og datafelter, du har valgt.',
-                'Det er den side, andre ser, hvis ruten er offentlig eller delt med et link. Pilen øverst til venstre tager dig tilbage hertil.'
+                'Det er den side, andre ser, når du har delt ruten med et link. Pilen øverst til venstre tager dig tilbage hertil.'
             ]
         },
         editor: {
@@ -1470,8 +1410,15 @@ function markerDefaultPreview(select, box) {
         share: {
             title: 'Del link',
             text: [
-                'Opretter et link, så alle, der har det, kan se din private rute uden at logge ind.',
-                'Du kan oprette et nyt link, og så holder det gamle op med at virke. Knappen findes kun for private ruter.'
+                'Opretter et link, så alle, der har det, kan se ruten uden at logge ind. Alle ruter er private, så det er sådan, du viser dem til andre.',
+                'Du kan slette linket, og så holder det op med at virke.'
+            ]
+        },
+        group_share: {
+            title: 'Del link til gruppen',
+            text: [
+                'Opretter et link, så alle, der har det, kan se gruppen og alle dens etaper uden at logge ind.',
+                'Du kan slette linket, og så holder det op med at virke. Etapernes egne links påvirkes ikke.'
             ]
         },
         download: {
@@ -1490,7 +1437,7 @@ function markerDefaultPreview(select, box) {
         'delete': {
             title: 'Slet',
             text: [
-                'Sletter ruten permanent, inklusive GPX-filen og en eventuel oprindelig fil. Ruten forlader sin gruppe, og likes og kommentarer slettes.',
+                'Sletter ruten permanent, inklusive GPX-filen og en eventuel oprindelig fil. Ruten forlader sin gruppe, og et del-link til den holder op med at virke.',
                 'Det kan ikke fortrydes.'
             ]
         }

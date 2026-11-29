@@ -91,14 +91,19 @@ function group_download_available(): bool
 
 /**
  * Link til download af en hel gruppe som én GPX-fil.
+ *
+ * @param string $shareToken gruppens delingsnøgle ('' hvis intet). Appen
+ *                           henter via API'et uden session og skal have den.
  */
-function group_download_url(string $groupPublicId): string
+function group_download_url(string $groupPublicId, string $shareToken = ''): string
 {
+    $share = $shareToken !== '' ? '&share=' . rawurlencode($shareToken) : '';
+
     if (app_can_fetch_groups()) {
-        return '/app-hent.php?type=gruppe&id=' . rawurlencode($groupPublicId) . app_hent_back_param();
+        return '/app-hent.php?type=gruppe&id=' . rawurlencode($groupPublicId) . $share . app_hent_back_param();
     }
 
-    return '/group-file.php?id=' . rawurlencode($groupPublicId);
+    return '/group-file.php?id=' . rawurlencode($groupPublicId) . $share;
 }
 
 /**

@@ -66,8 +66,6 @@ echo vj_overskrift('planlaeg');
             <li>Skriv en <strong>titel</strong> og gerne en <strong>beskrivelse</strong>, fx hvor I mødes.</li>
             <li>Vælg <strong>aktiviteten</strong>, her Vandring.</li>
             <li>Lad <strong>Type</strong> stå på <strong>Rute</strong>.</li>
-            <li>Sæt flueben ved <strong>Tillad download af GPX-filen</strong>, hvis vennerne skal kunne hente ruten
-            til deres eget ur.</li>
         </ul>
         <p>Klik på <strong class="knap">Gem rute</strong>.</p>
     ', vj_billede('pc-plan-gem.webp', 'Dialogen Gem ny rute med titlen Rundtur i Rold Skov og typen Rute valgt', '', 'computer')) ?>
@@ -81,7 +79,8 @@ echo vj_overskrift('planlaeg');
     <?= vj_trin('Send ruten til vennerne', '
         <p>Ruten er privat, som alle nye ture. Klik på <strong>Vis side</strong> i editoren, åbn menuen (☰), og vælg
         <strong>Del link</strong>. Kopiér linket, og send det til vennerne. Det er beskrevet i
-        <a href="/vejledning/del-turen.php">Del turen med vennerne</a>.</p>
+        <a href="/vejledning/del-turen.php">Del turen med vennerne</a>. Med linket kan vennerne også hente
+        ruten som GPX-fil til deres eget ur.</p>
     ') ?>
 
     <?= vj_trin('Følg ruten på telefonen', '

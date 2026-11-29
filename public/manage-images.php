@@ -196,7 +196,7 @@ $imageUrl = static fn (array $img, bool $thumb): string =>
                     <li>
                         <span class="image-usage-title">
                             <?= img_h($route['title']) ?>
-                            <span class="image-meta">(<?= img_h(img_route_type_label($route['route_type'])) ?>, <?= $route['visibility'] === 'public' ? 'offentlig' : 'privat' ?>)</span>
+                            <span class="image-meta">(<?= img_h(img_route_type_label($route['route_type'])) ?>)</span>
                         </span>
                         <span class="image-usage-links">
                             <a href="/route-view.php?id=<?= img_h($route['public_id']) ?>">Vis</a>

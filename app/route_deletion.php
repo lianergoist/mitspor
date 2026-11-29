@@ -17,7 +17,6 @@ require_once __DIR__ . '/route_groups.php';
  *   fra udtynding) fjernes fra disk
  * - det genererede delingsbillede (og:image) slettes fra og-cache
  * - ruten forlader sin gruppe (etape-tur); bliver gruppen tom, slettes den
- * - likes/kommentarer på ruten slettes
  * - brugerens lagerforbrug nedjusteres
  * - der logges en revisionsrække i deletion_requests
  *
@@ -75,12 +74,6 @@ function delete_route(PDO $pdo, array $route, int $requestedByUserId): void
                 centroid = ST_GeomFromText('POINT(0 0)', 4326)
              WHERE id = :id"
         );
-        $stmt->execute(['id' => $route['id']]);
-
-        $stmt = $pdo->prepare('DELETE FROM route_likes WHERE route_id = :id');
-        $stmt->execute(['id' => $route['id']]);
-
-        $stmt = $pdo->prepare('DELETE FROM route_comments WHERE route_id = :id');
         $stmt->execute(['id' => $route['id']]);
 
         $stmt = $pdo->prepare(

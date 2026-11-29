@@ -115,7 +115,7 @@ if ($initialRouteId === '' && $initialGroupId === '' && !$isNewRoute) {
 
 <dialog id="edit-meta-dialog" class="modal-dialog">
   <button type="button" id="edit-meta-dialog-close" class="modal-close" aria-label="Luk">&times;</button>
-  <button type="button" id="btn-open-meta-help" class="modal-close meta-help-btn" aria-label="Hjælp" title="Hjælp til rute/spor og synlighed">?</button>
+  <button type="button" id="btn-open-meta-help" class="modal-close meta-help-btn" aria-label="Hjælp" title="Hjælp til rute eller spor">?</button>
   <h2 id="edit-meta-heading">Gem ny rute</h2>
 
   <div id="edit-meta-errors" class="modal-errors" hidden></div>
@@ -169,41 +169,10 @@ if ($initialRouteId === '' && $initialGroupId === '' && !$isNewRoute) {
       </label>
     </fieldset>
 
-    <fieldset>
-      <legend>Synlighed</legend>
-      <label class="checkbox-field">
-        <input type="radio" name="meta-visibility" id="meta-visibility-private" value="private" checked>
-        Privat (kun dig)
-      </label>
-      <label class="checkbox-field">
-        <input type="radio" name="meta-visibility" id="meta-visibility-public" value="public">
-        Offentlig (alle kan se den)
-      </label>
-    </fieldset>
-
-    <p class="notice-field" id="public-notice-field" hidden>
-      <label class="checkbox-field">
-        <input type="checkbox" id="meta-public-notice-ack">
-        Jeg forstår at start-/slutpunkter i en offentlig rute kan afsløre min bopæl (GDPR).
-      </label>
-    </p>
-
-    <label class="checkbox-field">
-      <input type="checkbox" id="meta-allow-download">
-      Tillad download af GPX-filen
-    </label>
-
     <p class="notice-field" id="meta-time-in-rute-notice" hidden>
-      Bemærk: Du har tilladt download af denne rute. Hvis denne fil indeholder tidsstempler, ligger de stadig i
-      den fil, andre kan downloade. Vil du undgå det, kan du fjerne dem under "Slet datafelter" i menuen.
+      Bemærk: Filen indeholder tidsstempler. Dem, du deler ruten med, kan downloade filen, og tidsstemplerne
+      ligger stadig i den. Vil du undgå det, kan du fjerne dem under "Slet datafelter" i menuen.
     </p>
-
-    <div id="meta-anonymous-field" hidden>
-      <label class="checkbox-field">
-        <input type="checkbox" id="meta-hide-uploader-name">
-        Vær anonym som uploader (skjul mit navn)
-      </label>
-    </div>
   </div>
 
   <button type="button" id="btn-save-meta-dialog" class="btn btn-primary"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg> <span id="btn-save-meta-label">Gem rute</span></button>
@@ -211,7 +180,7 @@ if ($initialRouteId === '' && $initialGroupId === '' && !$isNewRoute) {
 
 <dialog id="meta-help-dialog">
   <div class="dialog-header">
-    <h2>Hjælp til rute/spor og synlighed</h2>
+    <h2>Hjælp til rute eller spor</h2>
     <button id="btn-close-meta-help" class="close-btn" title="Luk">✖</button>
   </div>
   <div class="dialog-content">
@@ -222,10 +191,9 @@ if ($initialRouteId === '' && $initialGroupId === '' && !$isNewRoute) {
       <li>Nye punkter, du selv klikker ind, får <b>ikke</b> et tidsstempel.</li>
     </ul>
 
-    <h3>Synlighed og deling</h3>
+    <h3>Deling</h3>
     <ul>
-      <li>Er ruten <strong>Offentlig</strong>, skal du bekræfte GDPR-boksen om, at start-/slutpunkter kan afsløre din bopæl.</li>
-      <li>Du kan vælge at være <strong>anonym som uploader</strong> på en offentlig rute — dit navn vises så ikke, og ruten optræder heller ikke under "Andre ruter fra denne bruger" på andre af dine offentlige ruter.</li>
+      <li>Alle ruter er private. Vil du vise ruten til andre, laver du et link med <strong>Del link</strong> på rutens side eller i kontrolpanelet.</li>
     </ul>
   </div>
 </dialog>
@@ -278,7 +246,7 @@ if ($initialRouteId === '' && $initialGroupId === '' && !$isNewRoute) {
         Spor (GPS-optagelse — viser tid og hastighed)
       </label>
     </fieldset>
-    <p class="thin-hint">Aktiviteten er den samme som rutens. Titel, synlighed og resten kan du rette bagefter under Rediger metadata.</p>
+    <p class="thin-hint">Aktiviteten er den samme som rutens. Titel og resten kan du rette bagefter under Rediger metadata.</p>
   </div>
   <div id="save-selection-done" hidden>
     <p><strong id="save-selection-done-title"></strong> er gemt som en ny, privat rute.</p>
@@ -305,7 +273,7 @@ if ($initialRouteId === '' && $initialGroupId === '' && !$isNewRoute) {
   <h2 id="split-heading">Gem etaperne som gruppe</h2>
   <div id="split-errors" class="modal-errors" hidden></div>
   <div id="split-form" class="modal-dialog-body">
-    <p id="split-intro" class="thin-hint">Den rute, du redigerer, bliver etape 1 og beholder sit link. De øvrige etaper oprettes som nye ruter med samme aktivitet, type, synlighed og markør. Waypoints kommer med i den etape, de ligger nærmest.</p>
+    <p id="split-intro" class="thin-hint">Den rute, du redigerer, bliver etape 1 og beholder sit link. De øvrige etaper oprettes som nye ruter med samme aktivitet, type og markør. Waypoints kommer med i den etape, de ligger nærmest.</p>
     <p id="split-group-text" class="thin-hint"></p>
     <label id="split-group-fields">
       Gruppens titel
@@ -422,7 +390,7 @@ if ($initialRouteId === '' && $initialGroupId === '' && !$isNewRoute) {
   <div class="dialog-content">
     <h3>Grundlæggende brug</h3>
     <ul>
-      <li><strong>Ny rute:</strong> Klik på kortet for at placere trackpoints ét efter ét. Ruten oprettes først på platformen, når du klikker <strong>Gem</strong> — her får du lov at sætte titel, type og synlighed. Lukker du siden uden at gemme, er tegningen væk.</li>
+      <li><strong>Ny rute:</strong> Klik på kortet for at placere trackpoints ét efter ét. Ruten oprettes først på platformen, når du klikker <strong>Gem</strong> — her får du lov at sætte titel og type. Lukker du siden uden at gemme, er tegningen væk.</li>
       <li><strong>Åbn andre ruter / upload:</strong> Det foregår fra <strong>Kontrolpanelet</strong>. Her redigerer du punkter, billeder og waypoints på den rute, du kom hertil fra.</li>
       <li><strong>Indsæt på ruten:</strong> Klik på selve <b>ruten</b> (den blå streg) mellem to prikker for at indsætte et nyt punkt lige der.</li>
       <li><strong>Vis side:</strong> Åbner rutens side med kortet (samme som "Vis rute på kort" i kontrolpanelet), når ruten er gemt mindst én gang.</li>
@@ -431,7 +399,7 @@ if ($initialRouteId === '' && $initialGroupId === '' && !$isNewRoute) {
 
     <h3>Gem</h3>
     <ul>
-      <li>Titel, beskrivelse, synlighed osv. ændres under <strong>Rediger metadata</strong> i menuen (☰). De gemmes med det samme, når du trykker Gem ændringer i dialogen.</li>
+      <li>Titel, beskrivelse osv. ændres under <strong>Rediger metadata</strong> i menuen (☰). De gemmes med det samme, når du trykker Gem ændringer i dialogen.</li>
       <li>Værktøjslinjens <strong>Gem</strong>-knap gemmer rutens geometri (trackpoints/waypoints) på platformen — og opretter ruten første gang, hvis den er ny. Den er rød, når der er ugemte ændringer, og bliver grøn, når alt er gemt.</li>
     </ul>
 
@@ -477,7 +445,7 @@ if ($initialRouteId === '' && $initialGroupId === '' && !$isNewRoute) {
       <li><strong>Del:</strong> Vælg <strong>✂️ Opdel-tilstand</strong> i tilstandsvælgeren. Tryk på de punkter, hvor en ny etape skal begynde. Delepunktet er både det sidste punkt i den ene etape og det første i den næste. Etaperne vises i hver sin farve.</li>
       <li>Tryk på et delepunkt igen for at fjerne det. <strong>Fortryd</strong> og <strong>Gentag</strong> gælder delepunkterne, mens du er i opdel-tilstand, og <strong>×</strong> fjerner dem alle.</li>
       <li><strong>Opdel ved filens spor</strong> (kun når filen har flere spor eller segmenter) laver en etape af hvert.</li>
-      <li><strong>Gem som gruppe</strong> gemmer etaperne. Ruten skal være gemt først. Den rute, du redigerer, bliver etape 1 og beholder sit link, og de øvrige etaper bliver nye ruter med samme aktivitet, synlighed og markør. Er ruten allerede en etape i en gruppe, sættes de nye etaper ind lige efter den; ellers oprettes en ny gruppe. Waypoints kommer med i den etape, de ligger nærmest.</li>
+      <li><strong>Gem som gruppe</strong> gemmer etaperne. Ruten skal være gemt først. Den rute, du redigerer, bliver etape 1 og beholder sit link, og de øvrige etaper bliver nye ruter med samme aktivitet og markør. Er ruten allerede en etape i en gruppe, sættes de nye etaper ind lige efter den; ellers oprettes en ny gruppe. Waypoints kommer med i den etape, de ligger nærmest.</li>
     </ul>
 
     <h3>Fortryd</h3>
@@ -488,7 +456,7 @@ if ($initialRouteId === '' && $initialGroupId === '' && !$isNewRoute) {
 
     <h3>Menuen (☰)</h3>
     <ul>
-      <li><strong>Rediger metadata:</strong> titel, beskrivelse, gruppe, rute/spor, synlighed og download-tilladelse. Findes, når ruten er gemt første gang.</li>
+      <li><strong>Rediger metadata:</strong> titel, beskrivelse, gruppe og rute/spor. Findes, når ruten er gemt første gang.</li>
       <li><strong>Slet datafelter:</strong> fjerner et felts data helt fra filen, fx tidsstempler, puls eller højdedata. Visninger, der bygger på feltet, forsvinder fra rutens side.</li>
       <li><strong>Rediger højdedata:</strong> viser rutens højder og kan hente nye fra internettet eller slette dem.</li>
       <li><strong>Udtynd punkter:</strong> gør filen mindre og editoren hurtigere ved at beholde færre punkter.</li>
@@ -501,10 +469,10 @@ if ($initialRouteId === '' && $initialGroupId === '' && !$isNewRoute) {
 <script src="../vendor/leaflet/leaflet.js"></script>
 <script src="../vendor/leaflet-path-drag/index.js"></script>
 <script src="../vendor/sortablejs/Sortable.min.js"></script>
-<script src="../assets/route-meta-dialog.js?v=2"></script>
+<script src="../assets/route-meta-dialog.js?v=3"></script>
 <script src="../assets/gpx-field-labels.js?v=4"></script>
 <script src="../assets/gpx-tools.js?v=3"></script>
-<script src="app.js?v=56"></script>
+<script src="app.js?v=57"></script>
 <script src="../assets/videoer.js?v=1"></script>
 </body>
 </html>

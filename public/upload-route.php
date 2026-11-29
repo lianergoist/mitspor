@@ -35,10 +35,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $description    = (string) ($_POST['description'] ?? '');
     $activityTypeId = (int) ($_POST['activity_type_id'] ?? 0);
     $routeType      = (string) ($_POST['route_type'] ?? 'rute');
-    $visibility     = (string) ($_POST['visibility'] ?? 'private');
-    $allowDownload  = isset($_POST['allow_download']);
-    $hideUploaderName = isset($_POST['hide_uploader_name']);
-    $publicAck      = isset($_POST['public_notice_ack']);
 
     if (empty($errors)) {
         if (!isset($_FILES['gpx_file']) || $_FILES['gpx_file']['error'] === UPLOAD_ERR_NO_FILE) {
@@ -68,10 +64,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $title,
                 $description,
                 $activityTypeId,
-                $visibility,
-                $allowDownload,
-                $publicAck,
-                $hideUploaderName,
                 $routeType
             );
 
@@ -155,73 +147,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </label>
     </fieldset>
 
-    <fieldset>
-        <legend>Synlighed</legend>
-        <label>
-            <input type="radio" name="visibility" value="private" id="visibility-private" checked> Privat (kun dig)
-        </label>
-        <label>
-            <input type="radio" name="visibility" value="public" id="visibility-public"> Offentlig (alle kan se den)
-        </label>
-    </fieldset>
-
-    <p id="public-notice-field">
-        <label>
-            <input type="checkbox" name="public_notice_ack">
-            Jeg forstår at start-/slutpunkter i en offentlig rute kan afsløre min bopæl (GDPR).
-        </label>
-    </p>
-
-    <p id="anonymous-field">
-        <label>
-            <input type="checkbox" name="hide_uploader_name">
-            Vær anonym som uploader (skjul mit navn)
-        </label>
-    </p>
-
-    <script>
-        (function () {
-            var noticeField = document.getElementById('public-notice-field');
-            var anonField = document.getElementById('anonymous-field');
-            var publicRadio = document.getElementById('visibility-public');
-            var privateRadio = document.getElementById('visibility-private');
-            var form = document.getElementById('upload-form');
-
-            function update() {
-                noticeField.hidden = !publicRadio.checked;
-                anonField.hidden = !publicRadio.checked;
-            }
-            function handleChange() {
-                if (publicRadio.checked) {
-                    var checkbox = noticeField.querySelector('input[name="public_notice_ack"]');
-                    if (checkbox) checkbox.checked = false;
-                }
-                update();
-            }
-            publicRadio.addEventListener('change', handleChange);
-            privateRadio.addEventListener('change', handleChange);
-            update();
-
-            form.addEventListener('submit', function (ev) {
-                if (publicRadio.checked) {
-                    var checkbox = noticeField.querySelector('input[name="public_notice_ack"]');
-                    if (checkbox && !checkbox.checked) {
-                        ev.preventDefault();
-                        alert('Husk at krydse boksen af om, at du forstår at start-/slutpunkter kan afsløre din bopæl (GDPR), før du kan uploade ruten som offentlig.');
-                    }
-                }
-            });
-        })();
-    </script>
-
-    <label>
-        <input type="checkbox" name="allow_download" id="allow-download-checkbox">
-        Tillad at andre kan downloade selve GPX-filen (gælder kun hvis ruten er offentlig)
-    </label>
-
     <p id="time-in-rute-notice" hidden>
-        Denne fil indeholder tidsstempler, men er markeret som en <strong>Rute</strong>, og download er tilladt —
-        tidsstemplerne ligger derfor stadig i den fil, andre kan downloade, selvom de ikke vises på rutens side.
+        Denne fil indeholder tidsstempler, men er markeret som en <strong>Rute</strong>. Dem, du deler ruten med,
+        kan downloade filen, og tidsstemplerne ligger stadig i den, selvom de ikke vises på rutens side.
         Vil du undgå det, kan du fjerne dem bagefter i GPX-editoren under "Slet datafelter".
     </p>
 
@@ -230,7 +158,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             var fileInput = document.querySelector('input[name="gpx_file"]');
             var routeTypeRute = document.getElementById('route-type-rute');
             var routeTypeSpor = document.getElementById('route-type-spor');
-            var allowDownload = document.getElementById('allow-download-checkbox');
             var notice = document.getElementById('time-in-rute-notice');
             var fileHasTimeData = false;
             var userChoseType = false;
@@ -238,10 +165,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             [routeTypeRute, routeTypeSpor].forEach(function (r) {
                 r.addEventListener('change', function () { userChoseType = true; updateNotice(); });
             });
-            allowDownload.addEventListener('change', updateNotice);
 
             function updateNotice() {
-                notice.hidden = !(routeTypeRute.checked && allowDownload.checked && fileHasTimeData);
+                notice.hidden = !(routeTypeRute.checked && fileHasTimeData);
             }
 
             fileInput.addEventListener('change', function () {

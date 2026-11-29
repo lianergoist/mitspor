@@ -20,7 +20,8 @@ require_once __DIR__ . '/route_groups.php';  // group_simplify()
  * linje — de gamle filer ryddes, når den nye laves. Filerne kan altid
  * genskabes fra GPX-filerne, så de skal ikke med i backup.
  *
- * Kun OFFENTLIGE ruter må sendes ud (det tjekker overview-lines.php).
+ * Kun ejeren og den med ejerens "Del alle"-link må få linjerne (det tjekker
+ * overview-lines.php).
  */
 
 /** Zoom-niveauer → tolerance i grader (0 = den gemte, fine udgave). */

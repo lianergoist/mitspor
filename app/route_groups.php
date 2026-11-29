@@ -12,9 +12,9 @@ require_once __DIR__ . '/og_image.php';
  *  - route_groups: titel + beskrivelse, ejet af én bruger.
  *  - routes.group_id / routes.group_position: hvilken gruppe en rute
  *    (etape) hører til, og dens rækkefølge (1, 2, 3 ...).
- *  - SYNLIGHED er stadig pr. rute. En gruppe har ingen egen synlighed:
- *    besøgende ser kun de etaper, der er offentlige. Har en gruppe
- *    ingen offentlige etaper, kan kun ejeren se den.
+ *  - Alt er privat. Gruppen kan ses af ejeren og med gruppens eget
+ *    delingslink (route_groups.share_token) eller ejerens "Del alle mine
+ *    ruter"-link; så ses alle etaperne (se app/access.php).
  *  - Hver etape tæller som én rute i route_quota (uændret).
  *
  * Alle funktioner, der ændrer noget, tager et bruger-id og tjekker
@@ -53,13 +53,27 @@ function group_find(PDO $pdo, string $publicId): ?array
         return null;
     }
     $stmt = $pdo->prepare(
-        'SELECT g.id, g.public_id, g.user_id, g.title, g.description, g.created_at, u.display_name AS uploader_name
+        'SELECT g.id, g.public_id, g.user_id, g.title, g.description, g.share_token, g.created_at
          FROM route_groups g
-         JOIN users u ON u.id = g.user_id
          WHERE g.public_id = :public_id
          LIMIT 1'
     );
     $stmt->execute(['public_id' => $publicId]);
+    $row = $stmt->fetch();
+
+    return $row ?: null;
+}
+
+/** Gruppen med dette interne id, eller null. */
+function group_find_by_id(PDO $pdo, int $groupId): ?array
+{
+    $stmt = $pdo->prepare(
+        'SELECT g.id, g.public_id, g.user_id, g.title, g.description, g.share_token, g.created_at
+         FROM route_groups g
+         WHERE g.id = :id
+         LIMIT 1'
+    );
+    $stmt->execute(['id' => $groupId]);
     $row = $stmt->fetch();
 
     return $row ?: null;
@@ -74,16 +88,14 @@ function group_find_owned(PDO $pdo, int $userId, string $publicId): ?array
 }
 
 /**
- * Brugerens grupper til kontrolpanelet, med antal etaper, samlet distance
- * og hvor mange af etaperne der er offentlige.
+ * Brugerens grupper til kontrolpanelet, med antal etaper og samlet distance.
  */
 function group_list_for_user(PDO $pdo, int $userId): array
 {
     $stmt = $pdo->prepare(
-        "SELECT g.id, g.public_id, g.title, g.description,
+        "SELECT g.id, g.public_id, g.title, g.description, g.share_token,
                 COUNT(r.id) AS stage_count,
-                COALESCE(SUM(r.distance_meters), 0) AS distance_meters,
-                COALESCE(SUM(r.visibility = 'public'), 0) AS public_count
+                COALESCE(SUM(r.distance_meters), 0) AS distance_meters
          FROM route_groups g
          LEFT JOIN routes r ON r.group_id = g.id AND r.status = 'active'
          WHERE g.user_id = :uid
@@ -96,23 +108,22 @@ function group_list_for_user(PDO $pdo, int $userId): array
 }
 
 /**
- * Gruppens aktive etaper i rækkefølge.
- *
- * @param bool $includePrivate true for ejeren; ellers kun offentlige etaper
+ * Gruppens aktive etaper i rækkefølge. Adgangen tjekkes af kalderen
+ * (group_viewer_can_see() i app/access.php): den, der må se gruppen, må se
+ * alle etaperne.
  */
-function group_members(PDO $pdo, int $groupId, bool $includePrivate): array
+function group_members(PDO $pdo, int $groupId): array
 {
-    $sql = "SELECT r.id, r.public_id, r.title, r.visibility, r.group_position,
+    $sql = "SELECT r.id, r.public_id, r.title, r.group_position,
                    r.distance_meters, r.elevation_gain_meters, r.has_time_data, r.route_type,
-                   r.hide_uploader_name, r.allow_download, r.updated_at, r.gpx_file_path,
+                   r.updated_at, r.gpx_file_path,
                    r.start_lat, r.start_lon,
                    a.name_da AS activity_name,
                    COALESCE(r.marker_icon, a.icon_filename) AS activity_icon, a.category
             FROM routes r
             JOIN activity_types a ON a.id = r.activity_type_id
-            WHERE r.group_id = :gid AND r.status = 'active'"
-        . ($includePrivate ? '' : " AND r.visibility = 'public'")
-        . ' ORDER BY r.group_position ASC, r.id ASC';
+            WHERE r.group_id = :gid AND r.status = 'active'
+            ORDER BY r.group_position ASC, r.id ASC";
     $stmt = $pdo->prepare($sql);
     $stmt->execute(['gid' => $groupId]);
 
@@ -134,13 +145,12 @@ function group_totals(array $members): array
 
 /**
  * Kontekst til route-view.php: hvilken gruppe ruten hører til, hvilket
- * nummer den har blandt de etaper, den besøgende MÅ se, og forrige/næste.
- * Etaper, den besøgende ikke må se (private), springes over. En rute,
- * der åbnes via et delelink, indgår selv i listen, også selvom den er privat.
+ * nummer den har blandt gruppens etaper, og forrige/næste. Kun til dem,
+ * der må se hele gruppen (tjekkes af kalderen).
  *
  * @return array{group: array, index: int, total: int, prev: ?array, next: ?array}|null
  */
-function group_context_for_route(PDO $pdo, int $groupId, int $routeId, bool $isOwner): ?array
+function group_context_for_route(PDO $pdo, int $groupId, int $routeId): ?array
 {
     $stmt = $pdo->prepare('SELECT id, public_id, title FROM route_groups WHERE id = :id');
     $stmt->execute(['id' => $groupId]);
@@ -153,10 +163,9 @@ function group_context_for_route(PDO $pdo, int $groupId, int $routeId, bool $isO
         "SELECT id, public_id, title
          FROM routes
          WHERE group_id = :gid AND status = 'active'
-           AND (visibility = 'public' OR id = :rid OR :owner = 1)
          ORDER BY group_position ASC, id ASC"
     );
-    $stmt->execute(['gid' => $groupId, 'rid' => $routeId, 'owner' => $isOwner ? 1 : 0]);
+    $stmt->execute(['gid' => $groupId]);
     $stages = $stmt->fetchAll();
 
     $pos = null;
@@ -588,7 +597,7 @@ function group_sort_by_time(PDO $pdo, int $userId, string $groupPublicId): array
     }
 
     $times = [];
-    foreach (group_members($pdo, (int) $group['id'], true) as $m) {
+    foreach (group_members($pdo, (int) $group['id']) as $m) {
         $full = gpx_full_path((string) $m['gpx_file_path']);
         $t = is_file($full) ? gpx_first_time_epoch($full) : null;
         if ($t === null) {
@@ -646,73 +655,14 @@ function group_dissolve(PDO $pdo, int $userId, string $groupPublicId): array
     return ['success' => true];
 }
 
-/**
- * "Gør hele gruppen offentlig/privat": sætter synligheden på ALLE gruppens
- * aktive etaper. Offentlig kræver, at brugeren bekræfter den ene advarsel
- * om offentlige ruter ($ack).
- *
- * @param array $user  brugerrækken (fra current_user())
- * @return array{success: bool, errors?: string[], changed?: int}
- */
-function group_set_visibility(PDO $pdo, array $user, string $groupPublicId, string $visibility, bool $ack): array
-{
-    if (!in_array($visibility, ['private', 'public'], true)) {
-        return ['success' => false, 'errors' => ['Ugyldig synlighed valgt.']];
-    }
-    $userId = (int) $user['id'];
-    $group = group_find_owned($pdo, $userId, $groupPublicId);
-    if ($group === null) {
-        return ['success' => false, 'errors' => ['Gruppen blev ikke fundet, eller tilhører dig ikke.']];
-    }
-    // Samme regel som ved en enkelt rute (update_route()): offentlig kræver
-    // den ene afkrydsning om, at start-/slutpunkter kan afsløre bopælen.
-    if ($visibility === 'public' && !$ack) {
-        return ['success' => false, 'errors' => ['Du skal bekræfte advarslen om offentlige ruter for at gøre gruppen offentlig.']];
-    }
-
-    $stmt = $pdo->prepare(
-        "SELECT id, public_id FROM routes
-         WHERE group_id = :gid AND status = 'active' AND visibility <> :vis"
-    );
-    $stmt->execute(['gid' => $group['id'], 'vis' => $visibility]);
-    $toChange = $stmt->fetchAll();
-
-    $pdo->beginTransaction();
-    try {
-        // Præcis som update_route(): visibility_changed_at sættes, og
-        // updated_at får lov at opdatere (delingsbilledet skal laves igen).
-        $upd = $pdo->prepare('UPDATE routes SET visibility = :vis, visibility_changed_at = NOW() WHERE id = :id');
-        foreach ($toChange as $r) {
-            $upd->execute(['vis' => $visibility, 'id' => $r['id']]);
-        }
-        if ($visibility === 'public' && $user['public_route_notice_ack_at'] === null) {
-            $pdo->prepare('UPDATE users SET public_route_notice_ack_at = NOW() WHERE id = :id')
-                ->execute(['id' => $userId]);
-        }
-        $pdo->commit();
-    } catch (Throwable $e) {
-        $pdo->rollBack();
-        error_log('Gruppesynlighed fejlede: ' . $e->getMessage());
-
-        return ['success' => false, 'errors' => ['Der skete en fejl. Prøv igen.']];
-    }
-
-    group_invalidate_cache((string) $group['public_id']);
-    foreach ($toChange as $r) {
-        og_refresh($pdo, (string) $r['public_id']); // nyt billede, eller slet det ved "privat"
-    }
-
-    return ['success' => true, 'changed' => count($toChange)];
-}
-
 // ---------------------------------------------------------------------
 // Oversigt (forside/søgning)
 // ---------------------------------------------------------------------
 
 /**
  * Slå ruter, der ligger i en gruppe, sammen til ÉN post pr. gruppe.
- * Bruges af forsiden: kortet viser gruppen som ét punkt (startpunktet på
- * den første offentlige etape) i stedet for én markør pr. etape.
+ * Bruges af kortet (kort.php): det viser gruppen som ét punkt (startpunktet
+ * på den første etape) i stedet for én markør pr. etape.
  *
  * Input: rækker med public_id, title, activity_type_id, category, route_type, lat, lon,
  * min_lat/min_lon/max_lat/max_lon, distance_meters, group_id, group_position,
@@ -783,7 +733,7 @@ function group_collapse_overview(array $rows): array
         if (!in_array($r['category'], $g['categories'], true)) {
             $g['categories'][] = $r['category'];
         }
-        // Gruppens punkt = startpunktet på den første (laveste) offentlige etape.
+        // Gruppens punkt = startpunktet på den første (laveste) etape.
         if ((int) $r['group_position'] < $g['_firstPos']) {
             $g['_firstPos'] = (int) $r['group_position'];
             $g['lat'] = (float) $r['lat'];
@@ -824,8 +774,7 @@ function group_invalidate_cache(string $groupPublicId): void
     foreach (glob(group_cache_dir() . '/' . $groupPublicId . '-*.json') ?: [] as $file) {
         @unlink($file);
     }
-    // Gruppen er ændret: delingsbilledet (og:image) skal laves igen, eller
-    // slettes, hvis gruppen ikke længere har offentlige etaper.
+    // Gruppen er ændret: et gammelt delingsbillede (og:image) slettes.
     og_refresh_group(get_db(), $groupPublicId);
 }
 
@@ -924,14 +873,13 @@ function group_simplify_for_map(array $pts, int $maxPoints = 2000): array
 
 /**
  * Kort "versions-streng" for gruppens etaper: ændres, når en etape tilføjes,
- * fjernes, flyttes, redigeres eller får ny GPX-fil, eller når synlighedsomfanget
- * ($ownerScope) skifter. Bruges i cache-filnavne (geometri og delingsbillede).
+ * fjernes, flyttes, redigeres eller får ny GPX-fil. Bruges i cache-filnavne.
  *
  * @param array $members  fra group_members()
  */
-function group_geometry_version(array $members, bool $ownerScope): string
+function group_geometry_version(array $members): string
 {
-    $parts = [$ownerScope ? 'all' : 'pub'];
+    $parts = ['all'];
     foreach ($members as $m) {
         $full = gpx_full_path((string) $m['gpx_file_path']);
         $parts[] = implode(':', [
@@ -948,12 +896,12 @@ function group_geometry_version(array $members, bool $ownerScope): string
  * Cachet som JSON-fil (uden for webroot); filnavnet indeholder en version,
  * der ændres, når en etape ændres, og filerne slettes ved sletning/omordning.
  *
- * @param array $members  fra group_members() — kun dem, der må ses
+ * @param array $members  fra group_members()
  * @return array<int, array{id: string, title: string, points: array}>
  */
-function group_geometry(array $group, array $members, bool $ownerScope): array
+function group_geometry(array $group, array $members): array
 {
-    $version = group_geometry_version($members, $ownerScope);
+    $version = group_geometry_version($members);
     $dir = group_cache_dir();
     $cacheFile = $dir . '/' . $group['public_id'] . '-' . $version . '.json';
 

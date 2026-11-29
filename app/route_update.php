@@ -6,7 +6,7 @@ require_once __DIR__ . '/og_image.php';
 
 /**
  * Opdaterer en eksisterende rute. Hvis $gpxContent er null, ændres kun
- * metadata (titel, beskrivelse, aktivitet, synlighed, download-tilladelse)
+ * metadata (titel, beskrivelse, aktivitet, type, datafelter)
  * — selve GPX-filen og dens stats rører vi slet ikke. Hvis $gpxContent
  * er sat, revalideres og genberegnes alt (som ved create_route()), og
  * den gamle fil erstattes af den nye.
@@ -24,10 +24,6 @@ function update_route(
     string $title,
     string $description,
     int $activityTypeId,
-    string $visibility,
-    bool $allowDownload,
-    bool $publicNoticeAcknowledged,
-    bool $hideUploaderName = false,
     ?int $thinIntervalSeconds = null,
     string $routeType = 'rute',
     ?string $enabledDataFields = null,
@@ -52,9 +48,6 @@ function update_route(
         $errors[] = 'Titel skal være mellem 2 og 200 tegn.';
     }
 
-    if (!in_array($visibility, ['private', 'public'], true)) {
-        $errors[] = 'Ugyldig synlighed valgt.';
-    }
     if (!in_array($routeType, ['rute', 'spor'], true)) {
         $routeType = 'rute';
     }
@@ -66,10 +59,6 @@ function update_route(
     $activityType = $stmt->fetch();
     if (!$activityType) {
         $errors[] = 'Ugyldig aktivitetstype valgt.';
-    }
-
-    if ($visibility === 'public' && !$publicNoticeAcknowledged) {
-        $errors[] = 'Du skal bekræfte advarslen om offentlige ruter for at gøre ruten offentlig.';
     }
 
     if (!empty($errors)) {
@@ -150,7 +139,6 @@ function update_route(
     }
 
     $storageSizeDelta = ($sizeBytes + ($newOriginalStored['size_bytes'] ?? 0)) - (int) $existingRoute['file_size_bytes'];
-    $visibilityChanged = $visibility !== $existingRoute['visibility'];
 
     try {
         $pdo->beginTransaction();
@@ -177,12 +165,8 @@ function update_route(
                     max_lon = :max_lon,
                     start_lat = :start_lat,
                     start_lon = :start_lon,
-                    centroid = $centroidExpr,
-                    visibility = :visibility,
-                    allow_download = :allow_download,
-                    hide_uploader_name = :hide_uploader_name"
-                . ($visibilityChanged ? ', visibility_changed_at = NOW()' : '')
-                . ' WHERE id = :id';
+                    centroid = $centroidExpr
+                WHERE id = :id";
 
         $stmt = $pdo->prepare($sql);
         $params = [
@@ -205,9 +189,6 @@ function update_route(
             'max_lon'               => $maxLon,
             'start_lat'             => $startLat,
             'start_lon'             => $startLon,
-            'visibility'            => $visibility,
-            'allow_download'        => $allowDownload ? 1 : 0,
-            'hide_uploader_name'    => $hideUploaderName ? 1 : 0,
             'id'                    => $routeId,
         ];
         if ($centroidWkt !== null) {
@@ -220,11 +201,6 @@ function update_route(
                 'UPDATE users SET storage_used_bytes = storage_used_bytes + :delta WHERE id = :id'
             );
             $stmt->execute(['delta' => $storageSizeDelta, 'id' => $user['id']]);
-        }
-
-        if ($visibility === 'public' && $user['public_route_notice_ack_at'] === null) {
-            $stmt = $pdo->prepare('UPDATE users SET public_route_notice_ack_at = NOW() WHERE id = :id');
-            $stmt->execute(['id' => $user['id']]);
         }
 
         $pdo->commit();
@@ -248,8 +224,7 @@ function update_route(
         @unlink(gpx_full_path($existingRoute['gpx_file_path']));
     }
 
-    // Nyt delingsbillede efter ændringen — eller slet det, hvis ruten
-    // ikke længere er offentlig.
+    // Ryd gamle cachede billeder og oversigtslinjer for ruten op.
     og_refresh($pdo, (string) $existingRoute['public_id']);
 
     return ['success' => true, 'route_id' => $routeId];

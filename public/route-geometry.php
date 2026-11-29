@@ -64,8 +64,8 @@ if ($groupId !== '') {
         geometry_fail('Gruppen blev ikke fundet, eller tilhører dig ikke.', 404);
     }
 
-    $members = group_members($pdo, (int) $group['id'], true);
-    echo json_encode(['success' => true, 'stages' => group_geometry($group, $members, true)]);
+    $members = group_members($pdo, (int) $group['id']);
+    echo json_encode(['success' => true, 'stages' => group_geometry($group, $members)]);
     exit;
 }
 
