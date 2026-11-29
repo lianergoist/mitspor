@@ -11,7 +11,6 @@ require_once __DIR__ . '/../app/csrf.php';
 require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/image_deletion.php';
 require_once __DIR__ . '/../app/app_hent.php';
-require_once __DIR__ . '/../app/videoer.php';
 
 $userId = require_login();
 $user = current_user($userId);
@@ -159,7 +158,6 @@ $imageUrl = static fn (array $img, bool $thumb): string =>
     <script src="/assets/tema.js?v=2"></script>
     <link rel="stylesheet" href="/assets/style.css?v=42">
     <link rel="stylesheet" href="/assets/manage-images.css?v=3">
-    <link rel="stylesheet" href="/assets/videoer.css?v=2">
 </head>
 <body>
 
@@ -273,6 +271,5 @@ $imageUrl = static fn (array $img, bool $thumb): string =>
     </div>
 </div>
 
-<script src="/assets/videoer.js?v=1"></script>
 </body>
 </html>

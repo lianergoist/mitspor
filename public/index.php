@@ -8,7 +8,6 @@ require_once __DIR__ . '/../app/csrf.php';
 require_once __DIR__ . '/../app/auth_dialogs.php';
 require_once __DIR__ . '/../app/app_login.php';
 require_once __DIR__ . '/../app/app_tilbage.php';
-require_once __DIR__ . '/../app/videoer.php';
 require_once __DIR__ . '/../app/topbar_menu.php';
 
 $loggedIn = !empty($_SESSION['user_id']);
@@ -68,7 +67,6 @@ $h = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 
     <script src="/assets/tema.js?v=2"></script>
     <link rel="stylesheet" href="/assets/style.css?v=42">
-    <link rel="stylesheet" href="/assets/videoer.css?v=2">
     <link rel="stylesheet" href="/assets/forside.css?v=14">
 </head>
 <body class="forside">
@@ -234,7 +232,6 @@ $h = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 <script src="/assets/auth-dialogs.js?v=4"></script>
 <script>MitSporAuth.init({ handleUrl: true });</script>
 <?php endif; ?>
-<script src="/assets/videoer.js?v=1"></script>
 
 </body>
 </html>
