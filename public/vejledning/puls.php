@@ -85,8 +85,8 @@ echo vj_overskrift('puls');
     </div>
 
     <?= vj_godt('Skjult er ikke slettet', '
-        <p>Visning af datafelter bestemmer kun, hvad turens side viser. Har du tilladt, at andre må hente turen som fil,
-        er pulsen stadig i filen. Vil du have den helt væk, så åbn turen i editoren, og vælg
+        <p>Visning af datafelter bestemmer kun, hvad turens side viser. Dem, du deler turen med, kan hente den som fil,
+        og dér er pulsen stadig. Vil du have den helt væk, så åbn turen i editoren, og vælg
         <strong>Slet datafelter</strong> i menuen (☰). Se <a href="/vejledning/datafelter.php">Datafelter</a>.</p>
     ') ?>
 

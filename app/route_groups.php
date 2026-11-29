@@ -88,7 +88,8 @@ function group_find_owned(PDO $pdo, int $userId, string $publicId): ?array
 }
 
 /**
- * Brugerens grupper til kontrolpanelet, med antal etaper og samlet distance.
+ * Brugerens grupper til kontrolpanelet, med antal etaper og samlet distance,
+ * nyeste først.
  */
 function group_list_for_user(PDO $pdo, int $userId): array
 {
@@ -100,7 +101,7 @@ function group_list_for_user(PDO $pdo, int $userId): array
          LEFT JOIN routes r ON r.group_id = g.id AND r.status = 'active'
          WHERE g.user_id = :uid
          GROUP BY g.id
-         ORDER BY g.title ASC"
+         ORDER BY g.created_at DESC, g.id DESC"
     );
     $stmt->execute(['uid' => $userId]);
 

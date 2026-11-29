@@ -161,12 +161,18 @@ $publicRoutes = group_collapse_overview($stmt->fetchAll());
 (function () {
     "use strict";
 
+    function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
     // Ekstra parameter til overview-lines.php: egne ruter eller et "Del alle"-link.
     var LINES_SCOPE = <?= json_encode($alleOwner !== null ? '&alle=' . rawurlencode($alleToken) : ($mine ? '&mine=1' : '')) ?>;
     var map = L.map('map', { zoomControl: false }).setView([56.0, 10.0], 7);
 
     // Kortet ligger under topbaren og skifter størrelse, når topbaren gør
-    // (fx ombrydning eller søgefeltet på mobil) — så Leaflet skal have besked.
+    // (fx ombrydning på mobil) — så Leaflet skal have besked.
     if (window.ResizeObserver) {
         new ResizeObserver(function () { map.invalidateSize({ pan: false }); })
             .observe(document.getElementById('map'));
