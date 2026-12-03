@@ -9,6 +9,7 @@ require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/route_update.php';
 require_once __DIR__ . '/../app/route_groups.php';
 require_once __DIR__ . '/../app/markers.php';
+require_once __DIR__ . '/../app/route_categories.php';
 
 header('Content-Type: application/json; charset=UTF-8');
 
@@ -52,6 +53,17 @@ if ($markerIcon !== null && !marker_is_valid($markerIcon)) {
     json_fail_meta(['Ukendt markør.']);
 }
 
+// Kategorier: kun hvis formularen har kategori-feltet med (kontrolpanelets
+// dialog sender categories_sent=1). Tjekkes før noget gemmes.
+$categoryNames = null;
+if (array_key_exists('categories_sent', $_POST)) {
+    $normalized = category_normalize_names($_POST['categories'] ?? []);
+    if ($normalized['error'] !== null) {
+        json_fail_meta([$normalized['error']]);
+    }
+    $categoryNames = $normalized['names'];
+}
+
 $result = update_route(
     $pdo,
     $user,
@@ -90,6 +102,13 @@ if (array_key_exists('group_id', $_POST)) {
     $groupResult = group_assign_route_by_public_ids($pdo, (int) $user['id'], $routePublicId, (string) $_POST['group_id']);
     if (!$groupResult['success']) {
         json_fail_meta($groupResult['errors']);
+    }
+}
+
+if ($categoryNames !== null) {
+    $categoryResult = category_set_for_route($pdo, (int) $user['id'], $internalRouteId, $categoryNames);
+    if (!$categoryResult['success']) {
+        json_fail_meta($categoryResult['errors']);
     }
 }
 

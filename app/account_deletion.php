@@ -36,6 +36,9 @@ function delete_account(PDO $pdo, array $user): void
     }
     $pdo->prepare('DELETE FROM route_groups WHERE user_id = :uid')->execute(['uid' => $userId]);
 
+    // --- Kategorier (deres koblinger er fjernet, da ruterne blev slettet) ---
+    $pdo->prepare('DELETE FROM route_categories WHERE user_id = :uid')->execute(['uid' => $userId]);
+
     // --- Slet livesendinger med etaper og rå punkter (sporene er slettet ovenfor) ---
     live_delete_for_user($pdo, $userId);
 

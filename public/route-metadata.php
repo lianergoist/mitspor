@@ -4,6 +4,7 @@ declare(strict_types=1);
 session_start();
 
 require_once __DIR__ . '/../app/db.php';
+require_once __DIR__ . '/../app/route_categories.php';
 
 header('Content-Type: application/json; charset=UTF-8');
 
@@ -17,7 +18,7 @@ $publicId = (string) ($_GET['id'] ?? '');
 
 $pdo = get_db();
 $stmt = $pdo->prepare(
-    "SELECT r.public_id, r.title, r.description, r.activity_type_id, r.route_type, r.has_time_data, r.marker_icon,
+    "SELECT r.id, r.public_id, r.title, r.description, r.activity_type_id, r.route_type, r.has_time_data, r.marker_icon,
             g.public_id AS group_public_id
      FROM routes r
      LEFT JOIN route_groups g ON g.id = r.group_id
@@ -43,4 +44,7 @@ echo json_encode([
     'has_time_data'    => (bool) $route['has_time_data'],
     'group_id'         => $route['group_public_id'] ?? '',
     'marker_icon'      => $route['marker_icon'] ?? '',
+    // Rutens kategorier og alle, brugeren kan vælge imellem (inkl. forslag).
+    'categories'       => category_names_for_route($pdo, (int) $route['id']),
+    'all_categories'   => category_list_for_user($pdo, (int) $_SESSION['user_id']),
 ]);

@@ -70,7 +70,7 @@ $liveEvents = live_events_for_dashboard($pdo, $userId);
     <script src="/assets/tema.js?v=3"></script>
     <link rel="stylesheet" href="assets/style.css?v=43">
     <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-    <link rel="stylesheet" href="assets/dashboard.css?v=34">
+    <link rel="stylesheet" href="assets/dashboard.css?v=35">
 </head>
 <body>
 
@@ -115,7 +115,7 @@ $liveEvents = live_events_for_dashboard($pdo, $userId);
         <ul>
             <li><strong>Vis rute på kort</strong> åbner rutens egen side — den, andre ser, når du har delt den med et link.</li>
             <li><strong>Rediger i GPX-editor</strong> åbner editoren, hvor du flytter punkter og indsætter waypoints med billeder og kommentarer. I editorens menu (☰) finder du også Rediger metadata, Slet datafelter, Rediger højdedata og Udtynd punkter.</li>
-            <li><strong>Rediger metadata</strong> retter titel, beskrivelse, gruppe og om det er en rute eller et spor. Det kan også gøres fra editorens menu (☰).</li>
+            <li><strong>Rediger metadata</strong> retter titel, beskrivelse, gruppe, kategorier (fx Træning eller Konkurrence) og om det er en rute eller et spor. Det kan også gøres fra editorens menu (☰).</li>
             <li><strong>Visning af datafelter</strong> vælger, hvad rutens side viser (fx højdeprofil, hastighed og puls).</li>
             <li><strong>Vælg markør</strong> vælger rutens aktivitetstype og det billede, der viser ruten på kortet.</li>
             <li><strong>Del link</strong> laver et link, så andre kan se ruten uden at logge ind.</li>
@@ -708,6 +708,17 @@ $firstTab = (!$sporRoutes && $ruteRoutes) ? 'tab-rute' : 'tab-spor';
         </label>
         <?php endif; ?>
 
+        <?php // Kategorier (fx Træning, Konkurrence, Fritid). Tjekboksene laves af assets/dashboard-metadata.js. ?>
+        <fieldset class="category-field">
+            <legend>Kategorier</legend>
+            <input type="hidden" name="categories_sent" value="1">
+            <div id="dmeta-categories" class="category-list"></div>
+            <div class="category-add">
+                <input type="text" id="dmeta-category-new" maxlength="40" placeholder="Ny kategori" aria-label="Ny kategori">
+                <button type="button" class="btn" id="dmeta-category-add">Tilføj</button>
+            </div>
+        </fieldset>
+
         <fieldset>
             <legend>Type</legend>
             <label class="checkbox-field">
@@ -1091,7 +1102,7 @@ $firstTab = (!$sporRoutes && $ruteRoutes) ? 'tab-rute' : 'tab-spor';
 <script src="assets/activity-marker.js?v=3"></script>
 <script src="assets/dashboard-map.js?v=7"></script>
 <script src="assets/dashboard-live.js?v=3"></script>
-<script src="assets/dashboard-metadata.js?v=1"></script>
+<script src="assets/dashboard-metadata.js?v=2"></script>
 
 </body>
 </html>

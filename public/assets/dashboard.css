@@ -322,3 +322,21 @@
     display: block;
     margin: 1.4rem 0 0.4rem;
 }
+
+/* Kategorier i "Rediger metadata" (assets/dashboard-metadata.js). */
+.category-field .category-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+}
+.category-field .category-list:empty {
+    display: none;
+}
+.category-field .category-add {
+    display: flex;
+    gap: 8px;
+}
+.category-field .category-add input {
+    flex: 1;
+    min-width: 0;
+}

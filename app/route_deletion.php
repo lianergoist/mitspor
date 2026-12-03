@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/gpx.php';
 require_once __DIR__ . '/og_image.php';
 require_once __DIR__ . '/route_groups.php';
+require_once __DIR__ . '/route_categories.php';
 
 /**
  * Sletter én rute permanent fra brugerens synspunkt:
@@ -17,6 +18,7 @@ require_once __DIR__ . '/route_groups.php';
  *   fra udtynding) fjernes fra disk
  * - det genererede delingsbillede (og:image) slettes fra og-cache
  * - ruten forlader sin gruppe (etape-tur); bliver gruppen tom, slettes den
+ * - rutens kategorier fjernes, og kategorier uden ruter slettes
  * - brugerens lagerforbrug nedjusteres
  * - der logges en revisionsrække i deletion_requests
  *
@@ -87,6 +89,9 @@ function delete_route(PDO $pdo, array $route, int $requestedByUserId): void
              VALUES ('route', :route_id, :requested_by, NOW(), NOW(), 'purged', NOW())"
         );
         $stmt->execute(['route_id' => $route['id'], 'requested_by' => $requestedByUserId]);
+
+        category_remove_route($pdo, (int) $route['id']);
+        category_delete_unused($pdo, (int) $route['user_id']);
 
         if ($oldGroupId !== null) {
             group_renumber($pdo, $oldGroupId);
