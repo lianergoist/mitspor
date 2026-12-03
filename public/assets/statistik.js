@@ -292,7 +292,7 @@
             ["Afstand", km(afstand), ture.length ? "gns. " + km(afstand / ture.length) + " pr. tur" : null],
             ["Tid i bevægelse", medTid ? varighed(tid) : "–", medTid < ture.length ? (ture.length - medTid) + " uden tidsstempler" : null],
             ["Højdemeter", nf0.format(hm) + " m", null],
-            ["Gns. hastighed", gns ? fart(gns) : "–", gns ? tempo(gns) + " · i bevægelse" : null],
+            ["Gns. hastighed", gns ? fart(gns) : "–", gns ? tempo(gns) : null],
             ["Længste tur", laengste ? km(laengste.distance) : "–", laengste ? laengste.title : null]
         ];
         var box = $("stat-tal");

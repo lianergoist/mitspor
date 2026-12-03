@@ -288,6 +288,9 @@ fieldset.stat-filter legend {
     gap: 12px;
     margin-bottom: 20px;
 }
+.stat-tal[hidden] {
+    display: none;
+}
 .stat-flise {
     display: flex;
     flex-direction: column;

@@ -76,7 +76,7 @@ if ($shared !== null) {
     <script src="/assets/tema.js?v=3"></script>
     <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
     <link rel="stylesheet" href="/assets/style.css?v=43">
-    <link rel="stylesheet" href="/assets/statistik.css?v=5">
+    <link rel="stylesheet" href="/assets/statistik.css?v=6">
 </head>
 <body>
 
@@ -263,6 +263,6 @@ if ($shared !== null) {
 <script src="/vendor/leaflet/leaflet.js"></script>
 <script>window.MITSPOR_TILE_MAX_ZOOM = <?= (int) TILE_MAX_ZOOM ?>;</script>
 <script src="/assets/topbar-menu.js?v=1"></script>
-<script src="/assets/statistik.js?v=5"></script>
+<script src="/assets/statistik.js?v=6"></script>
 </body>
 </html>
