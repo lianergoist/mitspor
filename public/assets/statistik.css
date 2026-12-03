@@ -99,24 +99,179 @@
     border-color: var(--primary-dark);
     color: var(--on-primary);
 }
-.stat-chip-delt {
-    font-size: 12px;
-    opacity: 0.75;
+/* Tjekbokse som "chips": hele chippen kan trykkes. */
+.stat-tjek {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    user-select: none;
 }
-.stat-kat-top {
+.stat-tjek input {
+    margin: 0;
+    accent-color: var(--primary);
+}
+.stat-tjek:has(input:checked) {
+    background: var(--primary);
+    border-color: var(--primary-dark);
+    color: var(--on-primary);
+}
+.stat-tjek:has(input:checked) input {
+    accent-color: var(--on-primary);
+}
+.stat-tjek:has(input:focus-visible) {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+fieldset.stat-filter {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+fieldset.stat-filter legend {
+    padding: 0;
+    margin-bottom: 5px;
+}
+.stat-hurtig {
     display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.stat-hurtig .stat-chip {
+    padding: 7px 11px;
+    font-size: 13px;
+}
+.stat-handlinger {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    min-height: 34px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
 }
-.stat-del-btn {
-    padding: 6px 12px;
+.stat-vis-statistik {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    cursor: pointer;
 }
-.stat-delt-af {
+.stat-vis-statistik input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--primary);
+}
+.stat-delt-af,
+.stat-intro {
     margin: -8px 0 14px;
     color: var(--text-muted);
 }
+.stat-note {
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+/* ---------- Kort ---------- */
+.stat-kort-kort {
+    padding: 0;
+    overflow: hidden;
+}
+.stat-kort-kort[hidden] {
+    display: none;
+}
+.stat-kort {
+    height: 360px;
+    background: var(--surface);
+}
+.stat-kort-tegn {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    padding: 8px 12px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+.stat-kort-tegn:empty {
+    display: none;
+}
+.stat-kort-tegn span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.stat-kort-tegn i {
+    width: 14px;
+    height: 4px;
+    border-radius: 2px;
+}
+
+/* ---------- Delte links ---------- */
+.stat-links[hidden] {
+    display: none;
+}
+.stat-link-liste {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+}
+.stat-link-liste li {
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+}
+.stat-link-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.stat-link-maerke {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--hover-tint);
+    font-size: 12px;
+}
+.stat-link-knapper {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+.stat-link-knapper .btn {
+    padding: 6px 12px;
+    text-decoration: none;
+}
+.stat-del-filter {
+    font-weight: 600;
+    margin: 0;
+}
+.stat-del-felt {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin: 14px 0 12px;
+}
+.stat-del-felt input,
+.stat-link-url input {
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 15px;
+    font-family: inherit;
+}
+.stat-link-url {
+    display: flex;
+    gap: 8px;
+}
+.stat-link-url input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
 .stat-tip {
     font-size: 13px;
     color: var(--text-muted);
@@ -325,6 +480,9 @@
 }
 
 @media (max-width: 600px) {
+    .stat-kort {
+        height: 260px;
+    }
     .stat-filter-raekke .stat-filter {
         flex: 1 1 140px;
     }

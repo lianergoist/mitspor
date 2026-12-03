@@ -3,18 +3,17 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/share_token.php';
-require_once __DIR__ . '/user_share.php';
-require_once __DIR__ . '/category_share.php';
+require_once __DIR__ . '/route_share.php';
 
 /*
  * Hvem må se en rute, et spor eller en gruppe? Alt er privat, så kun:
  *
  * - ejeren,
  * - den, der har rutens eller gruppens delingsnøgle (&share=),
- * - den, der har åbnet ejerens "Del alle mine ruter"-link (app/user_share.php),
+ * - den, der har åbnet et af ejerens "Del spor og ruter"-links, hvis
+ *   ruten passer til linkets filter (app/route_share.php); et link uden
+ *   filter giver også adgang til ejerens grupper,
  * - og for en etape: den, der har åbnet gruppens delingslink.
- * - den, der har åbnet delingslinket til en kategori, ruten har
- *   (app/category_share.php).
  *
  * Gruppens nøgle gemmes i sessionen, når gruppesiden åbnes med den
  * (group_share_remember()), så etaperne kan åbnes fra gruppesiden uden
@@ -90,7 +89,7 @@ function group_viewer_can_see(PDO $pdo, array $group, ?int $viewerId, string $sh
         group_share_remember((int) $group['id'], $shareToken);
         return true;
     }
-    return user_share_grants($pdo, (int) $group['user_id'])
+    return route_share_grants_all($pdo, (int) $group['user_id'])
         || group_share_grants($pdo, (int) $group['id']);
 }
 
@@ -109,9 +108,8 @@ function route_viewer_access(PDO $pdo, array $route, ?int $viewerId, string $sha
     if ($shareToken !== '' && share_token_check($route['share_token'] ?? null, $shareToken)) {
         return ['ok' => true, 'by_token' => true];
     }
-    $ok = user_share_grants($pdo, (int) $route['user_id'])
-        || ($route['group_id'] !== null && group_share_grants($pdo, (int) $route['group_id']))
-        || (isset($route['id']) && category_share_grants_route($pdo, (int) $route['id']));
+    $ok = ($route['group_id'] !== null && group_share_grants($pdo, (int) $route['group_id']))
+        || route_share_grants_route($pdo, $route);
 
     return ['ok' => $ok, 'by_token' => false];
 }

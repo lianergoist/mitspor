@@ -2,22 +2,26 @@
 declare(strict_types=1);
 
 /**
- * Statistik over brugerens egne ture: filtrér på kategorier, aktivitet,
- * type og periode, og vælg hvilke tal og hvilken graf der vises.
- * Data hentes fra statistik-data.php; alt andet sker i assets/statistik.js.
- * Filtrene står i adressen, så en visning kan gemmes som bogmærke.
+ * Statistik og deling af brugerens ture ("Statistik" på forsiden og
+ * "Del spor og ruter" i menuen): et kort, filtre (kategorier, aktiviteter,
+ * type og periode), nøgletal, en graf og en tabel over turene. Data hentes
+ * fra statistik-data.php; alt andet sker i assets/statistik.js. Filtrene
+ * står i adressen, så en visning kan gemmes som bogmærke.
  *
- * Med ?del=<nøgle> vises en delt kategori (app/category_share.php) uden
- * login: kun turene i kategorien, og kategorien kan ikke skiftes.
+ * ?visning=del (fra menuen "Del spor og ruter") starter med statistikken
+ * skjult. Den viste filtrering kan deles som et link (del-spor.php).
+ *
+ * Med ?del=<nøgle> vises et delt link (app/route_share.php) uden login:
+ * kun turene, der passer til linkets filter, og filtrene kan ikke ændres.
  */
 
 session_start();
 
 require_once __DIR__ . '/../app/db.php';
 require_once __DIR__ . '/../app/auth.php';
+require_once __DIR__ . '/../app/csrf.php';
 require_once __DIR__ . '/../app/topbar_menu.php';
-require_once __DIR__ . '/../app/category_share.php';
-require_once __DIR__ . '/../app/share_link_dialog.php';
+require_once __DIR__ . '/../app/route_share.php';
 require_once __DIR__ . '/../app/simple_page.php';
 
 $h = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
@@ -26,13 +30,15 @@ $shared = null;
 $loggedIn = false;
 
 if ($shareToken !== '') {
-    $shared = category_share_find(get_db(), $shareToken);
+    $pdo = get_db();
+    $shared = route_share_find($pdo, $shareToken);
     if ($shared === null) {
         http_response_code(404);
-        simple_message_page('Linket virker ikke', 'Linket er slettet eller skiftet ud. Bed den, der delte det, om et nyt.');
+        simple_message_page('Linket virker ikke', 'Linket er slettet af den, der delte det. Bed om et nyt.');
         exit;
     }
-    category_share_remember($shared['id'], $shareToken);
+    route_share_remember($shared['id'], $shareToken);
+    $sharedSummary = route_share_summary($shared, route_share_activity_names($pdo));
     $loggedIn = !empty($_SESSION['user_id']) && current_user((int) $_SESSION['user_id']) !== null;
 } else {
     $userId = require_login();
@@ -44,7 +50,16 @@ if ($shareToken !== '') {
     }
     $loggedIn = true;
 }
-$pageTitle = $shared !== null ? $shared['name'] . ' – Statistik' : 'Statistik';
+$delVisning = $shared === null && ($_GET['visning'] ?? '') === 'del';
+$pageTitle = $shared !== null ? ($shared['title'] ?? 'Delte spor og ruter') : ($delVisning ? 'Del spor og ruter' : 'Statistik');
+$visStatistik = $shared !== null ? $shared['show_stats'] : !$delVisning;
+
+$mainAttr = ' data-vis-statistik="' . ($visStatistik ? '1' : '0') . '"';
+if ($shared !== null) {
+    $mainAttr .= ' data-del="' . $h($shareToken) . '"';
+} else {
+    $mainAttr .= ' data-csrf="' . $h(csrf_token()) . '"' . ($delVisning ? ' data-visning="del"' : '');
+}
 ?>
 <!DOCTYPE html>
 <html lang="da">
@@ -54,10 +69,14 @@ $pageTitle = $shared !== null ? $shared['name'] . ' – Statistik' : 'Statistik'
     <link rel="icon" type="image/svg+xml" href="/grafik/favicon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="/grafik/favicon-32.png">
     <meta name="robots" content="noindex, nofollow">
+<?php if ($shared !== null): ?>
+    <meta name="referrer" content="same-origin">
+<?php endif; ?>
     <title><?= $h($pageTitle) ?> – MitSpor</title>
     <script src="/assets/tema.js?v=3"></script>
+    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
     <link rel="stylesheet" href="/assets/style.css?v=43">
-    <link rel="stylesheet" href="/assets/statistik.css?v=4">
+    <link rel="stylesheet" href="/assets/statistik.css?v=5">
 </head>
 <body>
 
@@ -69,6 +88,7 @@ $pageTitle = $shared !== null ? $shared['name'] . ' – Statistik' : 'Statistik'
         <?= topbar_menu($loggedIn ? [
             ['form' => '/logout.php', 'label' => 'Log ud'],
             ['href' => '/statistik.php', 'label' => 'Min statistik'],
+            ['href' => '/statistik.php?visning=del', 'label' => 'Del spor og ruter'],
             ['href' => '/dashboard.php', 'label' => 'Kontrolpanel'],
         ] : []) ?>
     </div>
@@ -76,30 +96,32 @@ $pageTitle = $shared !== null ? $shared['name'] . ' – Statistik' : 'Statistik'
 
 <?= about_dialog() ?>
 
-<main class="container stat-side"<?= $shared !== null ? ' data-del="' . $h($shareToken) . '"' : '' ?>>
+<main class="container stat-side"<?= $mainAttr ?>>
     <?php if ($shared !== null): ?>
-    <h1><?= $h($shared['name']) ?></h1>
-    <p class="stat-delt-af">Statistik delt af <?= $h($shared['display_name']) ?></p>
+    <h1><?= $h($shared['title'] ?? 'Spor og ruter') ?></h1>
+    <p class="stat-delt-af">Delt af <?= $h($shared['display_name']) ?> · <?= $h($sharedSummary) ?></p>
     <?php else: ?>
-    <h1>Statistik</h1>
+    <h1 id="stat-overskrift"><?= $delVisning ? 'Del spor og ruter' : 'Statistik' ?></h1>
+    <?php if ($delVisning): ?>
+    <p class="stat-intro">Vælg de ture, du vil dele, og tryk <strong>Del denne visning</strong>. Den, der får linket, kan se turene på kortet og åbne dem uden at logge ind.</p>
+    <?php endif; ?>
     <?php endif; ?>
 
+    <section class="card stat-kort-kort" id="stat-kort-kort" aria-label="Kort over turene" hidden>
+        <div class="stat-kort" id="stat-kort"></div>
+    </section>
+
+    <?php if ($shared === null): ?>
     <section class="card stat-filtre" aria-label="Filtre">
-        <?php if ($shared === null): ?>
-        <div class="stat-filter">
-            <div class="stat-kat-top">
-                <span class="stat-filter-navn" id="stat-kat-navn">Kategorier</span>
-                <?php // Vises af assets/statistik.js, når netop én kategori er valgt. ?>
-                <button type="button" class="btn stat-del-btn" id="stat-del-kategori" hidden>Del kategori</button>
-            </div>
-            <div class="stat-chips" id="stat-kategorier" role="group" aria-labelledby="stat-kat-navn"></div>
-        </div>
-        <?php endif; ?>
+        <fieldset class="stat-filter">
+            <legend class="stat-filter-navn">Kategorier</legend>
+            <div class="stat-chips" id="stat-kategorier"></div>
+        </fieldset>
+        <fieldset class="stat-filter">
+            <legend class="stat-filter-navn">Aktiviteter</legend>
+            <div class="stat-chips" id="stat-aktiviteter"></div>
+        </fieldset>
         <div class="stat-filter-raekke">
-            <label class="stat-filter">
-                <span class="stat-filter-navn">Aktivitet</span>
-                <select id="stat-aktivitet"><option value="">Alle aktiviteter</option></select>
-            </label>
             <label class="stat-filter">
                 <span class="stat-filter-navn">Type</span>
                 <select id="stat-type">
@@ -109,34 +131,34 @@ $pageTitle = $shared !== null ? $shared['name'] . ' – Statistik' : 'Statistik'
                 </select>
             </label>
             <label class="stat-filter">
-                <span class="stat-filter-navn">Periode</span>
-                <select id="stat-periode">
-                    <option value="12m">Seneste 12 måneder</option>
-                    <option value="aar">I år</option>
-                    <option value="sidste-aar">Sidste år</option>
-                    <option value="alt">Hele perioden</option>
-                    <option value="egen">Vælg datoer</option>
-                </select>
-            </label>
-            <label class="stat-filter" id="stat-fra-felt" hidden>
                 <span class="stat-filter-navn">Fra</span>
                 <input type="date" id="stat-fra">
             </label>
-            <label class="stat-filter" id="stat-til-felt" hidden>
+            <label class="stat-filter">
                 <span class="stat-filter-navn">Til</span>
                 <input type="date" id="stat-til">
             </label>
-            <label class="stat-filter">
-                <span class="stat-filter-navn">Hastighed</span>
-                <select id="stat-fart">
-                    <option value="bevaegelse">I bevægelse</option>
-                    <option value="samlet">Samlet tid (med pauser)</option>
-                </select>
+            <div class="stat-filter">
+                <span class="stat-filter-navn" id="stat-hurtig-navn">Hurtigvalg</span>
+                <div class="stat-hurtig" id="stat-hurtig" role="group" aria-labelledby="stat-hurtig-navn">
+                    <button type="button" class="stat-chip" data-periode="12m">Seneste 12 mdr.</button>
+                    <button type="button" class="stat-chip" data-periode="aar">I år</button>
+                    <button type="button" class="stat-chip" data-periode="sidste-aar">Sidste år</button>
+                    <button type="button" class="stat-chip" data-periode="alt">Hele perioden</button>
+                </div>
+            </div>
+        </div>
+        <div class="stat-handlinger">
+            <label class="stat-vis-statistik">
+                <input type="checkbox" id="stat-vis-statistik"<?= $visStatistik ? ' checked' : '' ?>>
+                Vis statistik
             </label>
+            <button type="button" class="btn btn-primary" id="stat-del-knap">Del denne visning</button>
         </div>
     </section>
+    <?php endif; ?>
 
-    <p class="stat-besked" id="stat-besked" role="status">Henter dine ture …</p>
+    <p class="stat-besked" id="stat-besked" role="status">Henter turene …</p>
 
     <section class="stat-tal" id="stat-tal" aria-label="Nøgletal" hidden></section>
 
@@ -149,9 +171,10 @@ $pageTitle = $shared !== null ? $shared['name'] . ' – Statistik' : 'Statistik'
                     <select id="stat-data">
                         <option value="distance">Afstand</option>
                         <option value="count">Antal ture</option>
-                        <option value="moving">Tid</option>
+                        <option value="moving">Tid i bevægelse</option>
                         <option value="elevation">Højdemeter</option>
-                        <option value="speed">Gennemsnitshastighed</option>
+                        <option value="speed">Gns. hastighed</option>
+                        <option value="movingspeed">Gns. i bevægelse</option>
                         <option value="pace">Tempo (min/km)</option>
                     </select>
                 </label>
@@ -194,14 +217,52 @@ $pageTitle = $shared !== null ? $shared['name'] . ' – Statistik' : 'Statistik'
                 <tbody></tbody>
             </table>
         </div>
+        <p class="stat-note">Tid og hastighed er i bevægelse (pauser tæller ikke med).</p>
     </section>
+
+    <?php if ($shared === null): ?>
+    <section class="card stat-links" id="stat-links" hidden>
+        <h2>Mine delte links</h2>
+        <p class="stat-note">Et link viser de ture, der passer til filteret, også dem, du tilføjer senere. Slettes linket, virker det ikke mere.</p>
+        <ul class="stat-link-liste" id="stat-link-liste"></ul>
+    </section>
+    <?php endif; ?>
 </main>
 
 <?php if ($shared === null): ?>
-<?= share_link_dialog() ?>
-<script src="/assets/del-link.js?v=3"></script>
+<dialog id="stat-del-dialog" class="modal-dialog">
+    <button type="button" class="modal-close" id="stat-del-luk" aria-label="Luk">&times;</button>
+    <h2>Del denne visning</h2>
+    <div class="modal-errors" id="stat-del-fejl" hidden></div>
+    <div id="stat-del-form">
+        <p class="stat-del-filter" id="stat-del-filter"></p>
+        <p class="stat-note" id="stat-del-antal"></p>
+        <label class="stat-del-felt">
+            <span>Overskrift (valgfri)</span>
+            <input type="text" id="stat-del-titel" maxlength="<?= (int) ROUTE_SHARE_TITLE_MAX ?>" placeholder="Fx Træning til klubben">
+        </label>
+        <label class="stat-vis-statistik">
+            <input type="checkbox" id="stat-del-statistik">
+            Vis også statistik
+        </label>
+        <p class="stat-note">Den, der får linket, kan se turene på et kort, åbne dem og hente GPX-filerne uden at logge ind.</p>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-primary" id="stat-del-lav">Lav link</button>
+        </div>
+    </div>
+    <div id="stat-del-resultat" hidden>
+        <p>Linket er klar:</p>
+        <div class="stat-link-url">
+            <input type="text" id="stat-del-url" readonly aria-label="Link">
+            <button type="button" class="btn" id="stat-del-kopier">Kopiér</button>
+        </div>
+    </div>
+</dialog>
 <?php endif; ?>
+
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script>window.MITSPOR_TILE_MAX_ZOOM = <?= (int) TILE_MAX_ZOOM ?>;</script>
 <script src="/assets/topbar-menu.js?v=1"></script>
-<script src="/assets/statistik.js?v=4"></script>
+<script src="/assets/statistik.js?v=5"></script>
 </body>
 </html>

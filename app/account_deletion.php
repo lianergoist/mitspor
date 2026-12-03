@@ -36,6 +36,14 @@ function delete_account(PDO $pdo, array $user): void
     }
     $pdo->prepare('DELETE FROM route_groups WHERE user_id = :uid')->execute(['uid' => $userId]);
 
+    // --- Delingslinks ("Del spor og ruter") med deres filtre ---
+    $pdo->prepare(
+        'DELETE s, c, a FROM route_shares s
+         LEFT JOIN route_share_categories c ON c.share_id = s.id
+         LEFT JOIN route_share_activities a ON a.share_id = s.id
+         WHERE s.user_id = :uid'
+    )->execute(['uid' => $userId]);
+
     // --- Kategorier (deres koblinger er fjernet, da ruterne blev slettet) ---
     $pdo->prepare('DELETE FROM route_categories WHERE user_id = :uid')->execute(['uid' => $userId]);
 

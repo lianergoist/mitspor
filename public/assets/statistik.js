@@ -1,10 +1,11 @@
 /* ------------------------------------------------------------------
-   Statistiksiden (statistik.php). Henter alle brugerens ture fra
-   statistik-data.php én gang og filtrerer, regner og tegner her:
-   nøgletal, en graf (SVG) og en sorterbar tabel over turene.
-   Filtrene gemmes i adressen (history.replaceState).
-   En delt kategori (statistik.php?del=<nøgle>) vises på samme måde, men
-   uden kategorivalg, og ejeren kan dele en kategori herfra.
+   Statistiksiden og "Del spor og ruter" (statistik.php). Henter alle
+   brugerens ture fra statistik-data.php én gang og filtrerer, regner og
+   tegner her: et kort, nøgletal, en graf (SVG) og en sorterbar tabel.
+   Filtrene gemmes i adressen (history.replaceState). Den viste
+   filtrering kan deles som et link (del-spor.php).
+   Et delt link (statistik.php?del=<nøgle>) vises på samme måde, men
+   serveren har allerede filtreret turene, og der er ingen filtre.
 ------------------------------------------------------------------- */
 (function () {
     "use strict";
@@ -12,19 +13,21 @@
     var $ = function (id) { return document.getElementById(id); };
     var DAG = 86400000;
     var MAANEDER = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
-    var UDEN_KATEGORI = "\u0000uden"; // intern værdi for "Uden kategori"
+
+    var MAIN = document.querySelector("main.stat-side");
+    var DEL = MAIN.getAttribute("data-del") || "";            // delt link
+    var DEL_VISNING = MAIN.getAttribute("data-visning") === "del"; // "Del spor og ruter"
+    var CSRF = MAIN.getAttribute("data-csrf") || "";
 
     var data = null;           // svaret fra statistik-data.php
-    var DEL = document.querySelector("main.stat-side").getAttribute("data-del") || ""; // delt kategori
     var activityNames = {};
     var state = {
         kat: [],               // valgte kategorier (tom = alle)
-        akt: "",
-        type: "spor",
-        periode: "12m",
-        fra: "",
-        til: "",
-        fart: "bevaegelse",
+        akt: [],               // valgte aktiviteter som tekst-id'er (tom = alle)
+        type: DEL_VISNING ? "alle" : "spor",
+        fra: "",               // ÅÅÅÅ-MM-DD eller tom
+        til: "",               // tom = også fremtidige ture
+        stat: MAIN.getAttribute("data-vis-statistik") === "1",
         data: "distance",
         pr: "maaned",
         sort: "ts",
@@ -56,40 +59,50 @@
         return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     }
 
-    // ---------- Tid og hastighed for én tur efter valget "Hastighed" ----------
-    function turTid(t) {
+    // ---------- Tid og hastighed for én tur ----------
+    // "samlet" er hele turen med pauser; ellers kun tiden i bevægelse.
+    function turTid(t, samlet) {
         if (t.moving === null) return null;
-        return state.fart === "samlet" ? t.duration : t.moving;
+        return samlet ? t.duration : t.moving;
     }
-    function turTidAfstand(t) {
+    function turTidAfstand(t, samlet) {
         // Afstanden, hastigheden regnes på: i bevægelse kun de stykker, der tæller.
-        return state.fart === "samlet" ? t.distance : t.moving_dist;
+        return samlet ? t.distance : t.moving_dist;
     }
-    function turFart(t) {
-        var tid = turTid(t);
-        return tid ? turTidAfstand(t) / tid : null;
+    function turFart(t, samlet) {
+        var tid = turTid(t, samlet);
+        return tid ? turTidAfstand(t, samlet) / tid : null;
     }
 
     // ---------- Adressen ----------
+    var DATO_RE = /^\d{4}-\d{2}-\d{2}$/;
     function laesAdresse() {
         var q = new URLSearchParams(location.search);
-        if (q.has("kat")) state.kat = q.get("kat").split("|").filter(Boolean).map(function (k) { return k === "-" ? UDEN_KATEGORI : k; });
-        ["akt", "type", "periode", "fra", "til", "fart", "data", "pr"].forEach(function (k) {
-            if (q.has(k)) state[k] = q.get(k);
-        });
+        if (q.has("kat")) state.kat = q.get("kat").split("|").filter(Boolean);
+        if (q.has("akt")) state.akt = q.get("akt").split(",").filter(function (a) { return /^\d+$/.test(a); });
+        if (q.has("type")) state.type = q.get("type");
+        if (q.has("vis")) state.stat = q.get("vis") === "1";
+        ["data", "pr"].forEach(function (k) { if (q.has(k)) state[k] = q.get(k); });
+        var fra = q.get("fra") || "", til = q.get("til") || "";
+        if (DATO_RE.test(fra)) state.fra = fra;
+        if (DATO_RE.test(til)) state.til = til;
+        // Uden datoer i adressen: Statistik viser de seneste 12 måneder,
+        // "Del spor og ruter" hele perioden. alt=1 betyder hele perioden.
+        if (!state.fra && !state.til && !q.has("alt") && !DEL_VISNING && !DEL) saetPeriode("12m");
     }
     function skrivAdresse() {
         var q = new URLSearchParams();
         if (DEL) q.set("del", DEL);
-        if (state.kat.length && !DEL) q.set("kat", state.kat.map(function (k) { return k === UDEN_KATEGORI ? "-" : k; }).join("|"));
-        if (state.akt) q.set("akt", state.akt);
-        if (state.type !== "spor") q.set("type", state.type);
-        if (state.periode !== "12m") q.set("periode", state.periode);
-        if (state.periode === "egen") {
+        if (DEL_VISNING) q.set("visning", "del");
+        if (!DEL) {
+            if (state.kat.length) q.set("kat", state.kat.join("|"));
+            if (state.akt.length) q.set("akt", state.akt.join(","));
+            if (state.type !== (DEL_VISNING ? "alle" : "spor")) q.set("type", state.type);
             if (state.fra) q.set("fra", state.fra);
             if (state.til) q.set("til", state.til);
+            if (!state.fra && !state.til && !DEL_VISNING) q.set("alt", "1");
+            if (state.stat !== !DEL_VISNING) q.set("vis", state.stat ? "1" : "0");
         }
-        if (state.fart !== "bevaegelse") q.set("fart", state.fart);
         if (state.data !== "distance") q.set("data", state.data);
         if (state.pr !== "maaned") q.set("pr", state.pr);
         var s = q.toString();
@@ -97,151 +110,152 @@
     }
 
     // ---------- Periode ----------
-    // Giver [fra, til) i ms, eller null for "hele perioden".
-    function periodeGraenser() {
+    // Hurtigvalgene udfylder fra og til.
+    function hurtigDatoer(navn) {
         var nu = new Date();
-        switch (state.periode) {
-            case "aar": return [new Date(nu.getFullYear(), 0, 1).getTime(), new Date(nu.getFullYear() + 1, 0, 1).getTime()];
-            case "sidste-aar": return [new Date(nu.getFullYear() - 1, 0, 1).getTime(), new Date(nu.getFullYear(), 0, 1).getTime()];
-            case "egen": {
-                var fra = state.fra ? new Date(state.fra + "T00:00:00").getTime() : -Infinity;
-                var til = state.til ? new Date(state.til + "T00:00:00").getTime() + DAG : Infinity;
-                return [fra, til];
-            }
-            case "alt": return null;
-            default: {
-                // Seneste 12 måneder: fra den 1. i måneden for 11 måneder siden.
-                return [new Date(nu.getFullYear(), nu.getMonth() - 11, 1).getTime(), new Date(nu.getFullYear(), nu.getMonth() + 1, 1).getTime()];
-            }
+        switch (navn) {
+            case "12m": return [isoDag(new Date(nu.getFullYear(), nu.getMonth() - 11, 1)), ""];
+            case "aar": return [isoDag(new Date(nu.getFullYear(), 0, 1)), ""];
+            case "sidste-aar": return [isoDag(new Date(nu.getFullYear() - 1, 0, 1)), isoDag(new Date(nu.getFullYear() - 1, 11, 31))];
+            default: return ["", ""];
         }
+    }
+    function saetPeriode(navn) {
+        var d = hurtigDatoer(navn);
+        state.fra = d[0];
+        state.til = d[1];
+    }
+    // Giver [fra, til) i ms; -Infinity/Infinity, hvor der ingen dato er.
+    function periodeGraenser() {
+        return [
+            state.fra ? new Date(state.fra + "T00:00:00").getTime() : -Infinity,
+            state.til ? new Date(state.til + "T00:00:00").getTime() + DAG : Infinity
+        ];
     }
 
     function filtreredeTure() {
+        if (DEL) return data.trips; // serveren har filtreret efter linket
         var g = periodeGraenser();
         return data.trips.filter(function (t) {
             if (state.type !== "alle" && t.type !== state.type) return false;
-            if (state.akt && String(t.activity) !== state.akt) return false;
-            if (g && (t.ts < g[0] || t.ts >= g[1])) return false;
-            if (state.kat.length) {
-                var ok = state.kat.some(function (k) {
-                    return k === UDEN_KATEGORI ? t.categories.length === 0 : t.categories.indexOf(k) !== -1;
-                });
-                if (!ok) return false;
-            }
+            if (state.akt.length && state.akt.indexOf(String(t.activity)) === -1) return false;
+            if (t.ts < g[0] || t.ts >= g[1]) return false;
+            if (state.kat.length && !state.kat.some(function (k) { return t.categories.indexOf(k) !== -1; })) return false;
             return true;
         });
     }
 
     // ---------- Filtrene ----------
-    function byggKategorier() {
-        var box = $("stat-kategorier");
-        if (!box) { state.kat = []; return; } // delt visning: ingen kategorivalg
+    // Tjekbokse med "Alle" først: Alle er valgt, når intet andet er valgt.
+    // Vælges en eller flere andre, fjernes markeringen i Alle.
+    function byggTjekbokse(box, valg, liste, tom) {
         box.innerHTML = "";
-        var valg = [{ v: "", navn: "Alle" }].concat(
-            data.categories.map(function (c) { return { v: c, navn: c }; }),
-            [{ v: UDEN_KATEGORI, navn: "Uden kategori" }]
-        );
-        // Kategorier i adressen, som ikke findes mere, ignoreres.
-        state.kat = state.kat.filter(function (k) { return k === UDEN_KATEGORI || data.categories.indexOf(k) !== -1; });
-        valg.forEach(function (o) {
-            var b = document.createElement("button");
-            b.type = "button";
-            b.className = "stat-chip";
-            b.textContent = o.navn;
-            b.dataset.kat = o.v;
-            var info = data.category_info[o.v];
-            if (info && info.shared) {
-                var delt = document.createElement("span");
-                delt.className = "stat-chip-delt";
-                delt.textContent = " · delt";
-                b.appendChild(delt);
-                b.title = "Kategorien er delt med et link";
-            }
-            b.addEventListener("click", function () {
-                if (o.v === "") {
-                    state.kat = [];
-                } else {
-                    var i = state.kat.indexOf(o.v);
-                    if (i === -1) state.kat.push(o.v); else state.kat.splice(i, 1);
-                }
-                opdaterChips();
-                opdater();
+        var bokse = [];
+        function opdaterBokse() {
+            bokse.forEach(function (b) {
+                b.input.checked = b.v === "" ? liste.length === 0 : liste.indexOf(b.v) !== -1;
             });
-            box.appendChild(b);
+        }
+        [{ v: "", navn: "Alle" }].concat(valg).forEach(function (o) {
+            var label = document.createElement("label");
+            label.className = "stat-chip stat-tjek";
+            var input = document.createElement("input");
+            input.type = "checkbox";
+            input.value = o.v;
+            label.appendChild(input);
+            label.appendChild(document.createTextNode(o.navn));
+            input.addEventListener("change", function () {
+                if (o.v === "") {
+                    liste.length = 0;
+                } else {
+                    var i = liste.indexOf(o.v);
+                    if (input.checked && i === -1) liste.push(o.v);
+                    if (!input.checked && i !== -1) liste.splice(i, 1);
+                }
+                opdaterBokse();
+                opdater(true);
+            });
+            bokse.push({ v: o.v, input: input });
+            box.appendChild(label);
         });
-        if (!data.categories.length) {
+        if (!valg.length && tom) {
             var tip = document.createElement("span");
             tip.className = "stat-tip";
-            tip.textContent = "Giv dine ture kategorier under Rediger metadata i kontrolpanelet.";
+            tip.textContent = tom;
             box.appendChild(tip);
         }
-        opdaterChips();
-    }
-    function opdaterChips() {
-        opdaterDelKnap();
-        document.querySelectorAll("#stat-kategorier .stat-chip").forEach(function (b) {
-            var v = b.dataset.kat;
-            var on = v === "" ? state.kat.length === 0 : state.kat.indexOf(v) !== -1;
-            b.setAttribute("aria-pressed", on ? "true" : "false");
-        });
+        opdaterBokse();
     }
 
-    // "Del kategori": kun når netop én rigtig kategori er valgt.
-    function valgtKategori() {
-        if (state.kat.length !== 1 || state.kat[0] === UDEN_KATEGORI) return null;
-        var info = data.category_info[state.kat[0]];
-        return info ? { navn: state.kat[0], id: info.id, delt: info.shared } : null;
+    // Behold kun de valg i listen, der stadig findes (fx fra en gammel adresse).
+    function rens(liste, findes) {
+        var ok = liste.filter(findes);
+        liste.length = 0;
+        Array.prototype.push.apply(liste, ok);
     }
-    function opdaterDelKnap() {
-        var btn = $("stat-del-kategori");
-        if (!btn) return;
-        var k = valgtKategori();
-        btn.hidden = !k || !window.MitSporDelLink;
-        if (k) btn.textContent = k.delt ? "Vis link til " + k.navn : "Del " + k.navn;
-    }
-    function bindDeling() {
-        var btn = $("stat-del-kategori");
-        if (!btn) return;
-        btn.addEventListener("click", function () {
-            var k = valgtKategori();
-            if (k) window.MitSporDelLink.aabn(String(k.id), k.navn, "kategori");
-        });
-        // Del-link-dialogen melder, når et link er lavet eller slettet.
-        document.addEventListener("mitspor:del-link", function (ev) {
-            if (ev.detail.type !== "kategori") return;
-            Object.keys(data.category_info).forEach(function (navn) {
-                if (String(data.category_info[navn].id) === ev.detail.id) data.category_info[navn].shared = ev.detail.shared;
-            });
-            byggKategorier();
-        });
+
+    function byggKategorier() {
+        var box = $("stat-kategorier");
+        if (!box) return;
+        rens(state.kat, function (k) { return data.categories.indexOf(k) !== -1; });
+        byggTjekbokse(box, data.categories.map(function (c) { return { v: c, navn: c }; }), state.kat,
+            "Giv dine ture kategorier under Rediger metadata i kontrolpanelet.");
     }
 
     function byggAktiviteter() {
-        var sel = $("stat-aktivitet");
         var brugt = {};
         data.trips.forEach(function (t) { brugt[t.activity] = true; });
+        var valg = [];
         data.activities.forEach(function (a) {
             activityNames[a.id] = a.name;
-            if (!brugt[a.id]) return; // kun aktiviteter, brugeren har ture med
-            var o = document.createElement("option");
-            o.value = String(a.id);
-            o.textContent = a.name;
-            sel.appendChild(o);
+            if (brugt[a.id]) valg.push({ v: String(a.id), navn: a.name }); // kun aktiviteter med ture
         });
-        if (!sel.querySelector('option[value="' + state.akt + '"]')) state.akt = "";
+        var box = $("stat-aktiviteter");
+        if (!box) return;
+        rens(state.akt, function (a) { return brugt[a]; });
+        byggTjekbokse(box, valg, state.akt, null);
+    }
+
+    function opdaterHurtigvalg() {
+        document.querySelectorAll("#stat-hurtig [data-periode]").forEach(function (b) {
+            var d = hurtigDatoer(b.dataset.periode);
+            b.setAttribute("aria-pressed", d[0] === state.fra && d[1] === state.til ? "true" : "false");
+        });
     }
 
     function bindFiltre() {
-        [["stat-aktivitet", "akt"], ["stat-type", "type"], ["stat-periode", "periode"], ["stat-fra", "fra"],
-         ["stat-til", "til"], ["stat-fart", "fart"], ["stat-data", "data"], ["stat-pr", "pr"]].forEach(function (p) {
+        if (!DEL) {
+            var type = $("stat-type");
+            if (!type.querySelector('option[value="' + state.type + '"]')) state.type = DEL_VISNING ? "alle" : "spor";
+            type.value = state.type;
+            type.addEventListener("change", function () { state.type = type.value; opdater(true); });
+            ["fra", "til"].forEach(function (k) {
+                var inp = $("stat-" + k);
+                inp.value = state[k];
+                inp.addEventListener("change", function () {
+                    state[k] = DATO_RE.test(inp.value) ? inp.value : "";
+                    opdater(true);
+                });
+            });
+            document.querySelectorAll("#stat-hurtig [data-periode]").forEach(function (b) {
+                b.addEventListener("click", function () {
+                    saetPeriode(b.dataset.periode);
+                    $("stat-fra").value = state.fra;
+                    $("stat-til").value = state.til;
+                    opdater(true);
+                });
+            });
+            var vis = $("stat-vis-statistik");
+            vis.checked = state.stat;
+            vis.addEventListener("change", function () { saetStatistik(vis.checked); });
+        }
+        [["stat-data", "data"], ["stat-pr", "pr"]].forEach(function (p) {
             var el = $(p[0]);
-            if (el.tagName === "SELECT" && !el.querySelector('option[value="' + state[p[1]] + '"]')) {
-                state[p[1]] = el.value; // ukendt værdi i adressen
-            }
+            if (!el.querySelector('option[value="' + state[p[1]] + '"]')) state[p[1]] = el.value; // ukendt værdi i adressen
             el.value = state[p[1]];
             el.addEventListener("change", function () {
                 state[p[1]] = el.value;
-                opdater();
+                opdater(false);
             });
         });
         document.querySelectorAll("#stat-tabel th[data-sort] button").forEach(function (btn) {
@@ -254,24 +268,31 @@
         });
     }
 
+    // "Vis statistik" på siden og "Vis også statistik" i deledialogen er det samme valg.
+    function saetStatistik(on) {
+        state.stat = on;
+        if ($("stat-vis-statistik")) $("stat-vis-statistik").checked = on;
+        if ($("stat-del-statistik")) $("stat-del-statistik").checked = on;
+        opdater(false);
+    }
+
     // ---------- Nøgletal ----------
     function tegnNoegletal(ture) {
         var afstand = 0, hm = 0, tid = 0, tidAfstand = 0, laengste = null, medTid = 0;
         ture.forEach(function (t) {
             afstand += t.distance;
             hm += t.elevation;
-            var tt = turTid(t);
-            if (tt) { tid += tt; tidAfstand += turTidAfstand(t); medTid++; }
+            var tt = turTid(t, false);
+            if (tt) { tid += tt; tidAfstand += turTidAfstand(t, false); medTid++; }
             if (!laengste || t.distance > laengste.distance) laengste = t;
         });
         var gns = tid ? tidAfstand / tid : null;
-        var fartNavn = state.fart === "samlet" ? "samlet" : "i bevægelse";
         var tal = [
             ["Ture", nf0.format(ture.length), null],
             ["Afstand", km(afstand), ture.length ? "gns. " + km(afstand / ture.length) + " pr. tur" : null],
-            ["Tid " + fartNavn, medTid ? varighed(tid) : "–", medTid < ture.length ? (ture.length - medTid) + " uden tidsstempler" : null],
+            ["Tid i bevægelse", medTid ? varighed(tid) : "–", medTid < ture.length ? (ture.length - medTid) + " uden tidsstempler" : null],
             ["Højdemeter", nf0.format(hm) + " m", null],
-            ["Gns. hastighed", gns ? fart(gns) : "–", gns ? tempo(gns) : null],
+            ["Gns. hastighed", gns ? fart(gns) : "–", gns ? tempo(gns) + " · i bevægelse" : null],
             ["Længste tur", laengste ? km(laengste.distance) : "–", laengste ? laengste.title : null]
         ];
         var box = $("stat-tal");
@@ -294,10 +315,12 @@
     var MAAL = {
         distance:  { navn: "Afstand", sum: true, enhed: "km", vaerdi: function (t) { return t.distance / 1000; } },
         count:     { navn: "Antal ture", sum: true, enhed: "", vaerdi: function () { return 1; } },
-        moving:    { navn: "Tid", sum: true, enhed: "t", vaerdi: function (t) { var x = turTid(t); return x === null ? null : x / 3600; } },
+        moving:    { navn: "Tid i bevægelse", sum: true, enhed: "t", vaerdi: function (t) { var x = turTid(t, false); return x === null ? null : x / 3600; } },
         elevation: { navn: "Højdemeter", sum: true, enhed: "m", vaerdi: function (t) { return t.elevation; } },
-        speed:     { navn: "Gennemsnitshastighed", sum: false, enhed: "km/t" },
-        pace:      { navn: "Tempo", sum: false, enhed: "min/km" }
+        // Gennemsnit: "samlet" regnes på hele turen med pauser.
+        speed:       { navn: "Gns. hastighed", sum: false, samlet: true, enhed: "km/t" },
+        movingspeed: { navn: "Gns. i bevægelse", sum: false, samlet: false, enhed: "km/t" },
+        pace:        { navn: "Tempo i bevægelse", sum: false, samlet: false, enhed: "min/km" }
     };
 
     function visVaerdi(maal, v) {
@@ -307,7 +330,8 @@
             case "count": return nf0.format(v) + (v === 1 ? " tur" : " ture");
             case "moving": return varighed(v * 3600);
             case "elevation": return nf0.format(v) + " m";
-            case "speed": return nf1.format(v) + " km/t";
+            case "speed":
+            case "movingspeed": return nf1.format(v) + " km/t";
             case "pace": return tempo(1000 / (v * 60));
         }
         return String(v);
@@ -350,14 +374,15 @@
         var maal = MAAL[state.data];
         if (state.pr === "tur") {
             return ture.map(function (t) {
-                var v = maal.sum ? maal.vaerdi(t) : fartTilVaerdi(turFart(t));
+                var v = maal.sum ? maal.vaerdi(t) : fartTilVaerdi(turFart(t, maal.samlet));
                 return { label: dato(t.ts) + " · " + t.title, vaerdi: v, antal: 1, ts: t.ts };
             }).filter(function (p) { return p.vaerdi !== null; });
         }
         if (!ture.length) return [];
-        var g = periodeGraenser();
-        var fra = periodeStart(g && isFinite(g[0]) ? g[0] : ture[0].ts, state.pr);
-        var slut = g && isFinite(g[1]) ? g[1] : ture[ture.length - 1].ts + 1;
+        var g = DEL ? [-Infinity, Infinity] : periodeGraenser();
+        var fra = periodeStart(isFinite(g[0]) ? g[0] : ture[0].ts, state.pr);
+        // Uden til-dato går grafen til i dag (eller den sidste tur, hvis den er senere).
+        var slut = isFinite(g[1]) ? g[1] : Math.max(Date.now(), ture[ture.length - 1].ts + 1);
         var spande = [];
         var index = {};
         for (var d = fra; d.getTime() < slut && spande.length < 600; d = naestePeriode(d, state.pr)) {
@@ -373,8 +398,8 @@
                 var v = maal.vaerdi(t);
                 if (v !== null) s.sum += v;
             } else {
-                var tt = turTid(t);
-                if (tt) { s.tid += tt; s.tidAfstand += turTidAfstand(t); }
+                var tt = turTid(t, maal.samlet);
+                if (tt) { s.tid += tt; s.tidAfstand += turTidAfstand(t, maal.samlet); }
             }
         });
         return spande.map(function (s, i) {
@@ -412,7 +437,7 @@
     }
     function akseTal(v) {
         // Tid: minutter, når aksen er kort, ellers timer.
-        if (state.data === "moving") return minutAksen ? nf0.format(v * 60) + " m" : (Math.round(v) === v ? nf0.format(v) : nf1.format(v)) + " t";
+        if (state.data === "moving") return minutAksen ? nf0.format(v * 60) + " m" : (Math.round(v) === v ? nf0.format(v) : nf1.format(v)) + " t";
         if (state.data === "pace") return tempo(1000 / (v * 60)).replace(" min/km", "");
         return v >= 1000 ? nf0.format(v) : (Math.round(v) === v ? nf0.format(v) : nf1.format(v));
     }
@@ -432,7 +457,7 @@
         var box = $("stat-graf");
         box.innerHTML = "";
         var titel = maal.navn + (maal.sum && state.data !== "count" && state.pr !== "tur" ? " i alt" : "") + " " + $("stat-pr").selectedOptions[0].textContent;
-        if (state.data === "moving" || !maal.sum) titel += state.fart === "samlet" ? " (samlet tid)" : " (i bevægelse)";
+        if (state.data === "speed") titel += " (med pauser)";
         $("stat-graf-titel").textContent = titel;
 
         var medVaerdi = punkter.filter(function (p) { return p.vaerdi !== null; });
@@ -485,10 +510,11 @@
 
         if (state.pr === "tur") {
             // Punkter på en tidsakse.
-            var g = periodeGraenser();
+            var g = DEL ? [-Infinity, Infinity] : periodeGraenser();
             // Uden fast start begynder aksen den 1. i den første tur måned.
-            var t0 = g && isFinite(g[0]) ? g[0] : periodeStart(punkter[0].ts, "maaned").getTime();
-            var t1 = g && isFinite(g[1]) ? Math.min(g[1], Date.now()) : punkter[punkter.length - 1].ts;
+            var t0 = isFinite(g[0]) ? g[0] : periodeStart(punkter[0].ts, "maaned").getTime();
+            var sidste = punkter[punkter.length - 1].ts;
+            var t1 = isFinite(g[1]) ? Math.max(Math.min(g[1], Date.now()), sidste) : sidste;
             if (t1 <= t0) { t0 -= DAG; t1 += DAG; }
             var x = function (ts) { return m.l + 6 + (ts - t0) / (t1 - t0) * (w - 12); };
             // Månedsstreger på x-aksen (eller år ved lange perioder).
@@ -590,8 +616,8 @@
             title: function (t) { return t.title.toLowerCase(); },
             categories: function (t) { return t.categories.join(", ").toLowerCase(); },
             distance: function (t) { return t.distance; },
-            time: function (t) { var x = turTid(t); return x === null ? -1 : x; },
-            speed: function (t) { var x = turFart(t); return x === null ? -1 : x; },
+            time: function (t) { var x = turTid(t, false); return x === null ? -1 : x; },
+            speed: function (t) { var x = turFart(t, false); return x === null ? -1 : x; },
             elevation: function (t) { return t.elevation; }
         }[state.sort];
         var liste = ture.slice().sort(function (a, b) {
@@ -623,7 +649,7 @@
             akt.textContent = activityNames[t.activity] || "";
             ct.appendChild(akt);
             if (!DEL) r.insertCell().textContent = t.categories.join(", ");
-            var tid = turTid(t), f = turFart(t);
+            var tid = turTid(t, false), f = turFart(t, false);
             [km(t.distance), tid !== null ? varighed(tid) : "–", f !== null ? (state.data === "pace" ? tempo(f) : fart(f)) : "–", nf0.format(t.elevation) + " m"]
                 .forEach(function (txt) {
                     var x = r.insertCell(); x.className = "tal"; x.textContent = txt;
@@ -632,27 +658,294 @@
         $("stat-ture-titel").textContent = ture.length === 1 ? "1 tur" : nf0.format(ture.length) + " ture";
     }
 
+    // ---------- Kortet ----------
+    // Farver som på kortet "Mine ruter": type (spor/rute) og underlag (vand/land).
+    var KIND_COLORS = { "spor:water": "#2563eb", "spor:land": "#dc2626", "rute:water": "#7c3aed", "rute:land": "#ea580c" };
+    var KIND_NAVNE = { "spor:water": "Spor på vand", "spor:land": "Spor på land", "rute:water": "Rute på vand", "rute:land": "Rute på land" };
+    var MAX_LINJER = 300;
+    var kort = null, prikLag = null, linjeLag = null, linjeRenderer = null;
+    var linjeCache = {}, linjeHentes = {}, kortTure = [], kortNoegle = null, genforsoeg = null;
+
+    function kind(t) { return t.type + ":" + (t.water ? "water" : "land"); }
+    function linjeNiveau() { return kort.getZoom() <= 8 ? 0 : (kort.getZoom() <= 11 ? 1 : 2); }
+
+    function popupIndhold(t) {
+        var div = document.createElement("div");
+        var link = document.createElement("a");
+        link.href = "/route-view.php?id=" + encodeURIComponent(t.id);
+        link.textContent = t.title;
+        div.appendChild(link);
+        div.appendChild(document.createElement("br"));
+        div.appendChild(document.createTextNode(dato(t.ts) + " · " + km(t.distance)));
+        return div;
+    }
+
+    function startKort() {
+        if (kort || !window.L) return;
+        $("stat-kort-kort").hidden = false;
+        kort = L.map("stat-kort", { zoomControl: false, scrollWheelZoom: false }).setView([56.0, 10.0], 6);
+        L.control.zoom({ position: "bottomright" }).addTo(kort);
+        L.tileLayer("/tile.php?z={z}&x={x}&y={y}", {
+            attribution: "&copy; OpenStreetMap-bidragydere",
+            maxZoom: window.MITSPOR_TILE_MAX_ZOOM || 18
+        }).addTo(kort);
+        linjeRenderer = L.canvas({ padding: 0.4, tolerance: 6 });
+        linjeLag = L.layerGroup().addTo(kort);
+        prikLag = L.layerGroup().addTo(kort);
+        // Rullehjulet zoomer først, når man har klikket på kortet, så siden kan rulles forbi det.
+        kort.on("click", function () { kort.scrollWheelZoom.enable(); });
+        kort.on("zoomend", tegnLinjer);
+    }
+
+    function tegnLinjer() {
+        if (!kort) return;
+        clearTimeout(genforsoeg);
+        var niveau = linjeNiveau();
+        linjeLag.clearLayers();
+        var mangler = [];
+        kortTure.slice(0, MAX_LINJER).forEach(function (t) {
+            var pts = linjeCache[niveau + ":" + t.id];
+            if (pts === undefined) { mangler.push(t.id); return; }
+            if (!pts) return;
+            var linje = L.polyline(pts, { renderer: linjeRenderer, color: KIND_COLORS[kind(t)], weight: 3, opacity: 0.85, lineJoin: "round" });
+            linje.bindTooltip(t.title, { sticky: true });
+            linje.bindPopup(function () { return popupIndhold(t); });
+            linjeLag.addLayer(linje);
+        });
+        if (mangler.length) hentLinjer(mangler, niveau);
+    }
+
+    function hentLinjer(ids, niveau) {
+        ids = ids.filter(function (id) { return !linjeHentes[niveau + ":" + id]; });
+        var scope = DEL ? "&del=" + encodeURIComponent(DEL) : "&mine=1";
+        for (var i = 0; i < ids.length; i += 60) {
+            (function (batch) {
+                batch.forEach(function (id) { linjeHentes[niveau + ":" + id] = true; });
+                fetch("/overview-lines.php?level=" + niveau + scope + "&ids=" + batch.join(","), { credentials: "same-origin" })
+                    .then(function (res) { if (!res.ok) throw new Error(); return res.json(); })
+                    .then(function (svar) {
+                        var vent = {};
+                        (svar.pending || []).forEach(function (id) { vent[id] = true; });
+                        batch.forEach(function (id) {
+                            if (svar.lines && svar.lines[id]) linjeCache[niveau + ":" + id] = svar.lines[id];
+                            else if (!vent[id]) linjeCache[niveau + ":" + id] = null; // ingen linje
+                        });
+                        batch.forEach(function (id) { delete linjeHentes[niveau + ":" + id]; });
+                        if (svar.pending && svar.pending.length) {
+                            // Endnu ikke beregnet: prøv igen om lidt.
+                            clearTimeout(genforsoeg);
+                            genforsoeg = setTimeout(tegnLinjer, 1600);
+                        } else if (niveau === linjeNiveau()) {
+                            tegnLinjer();
+                        }
+                    })
+                    .catch(function () {
+                        // Linjerne er kun pynt; prikkerne virker stadig.
+                        batch.forEach(function (id) {
+                            delete linjeHentes[niveau + ":" + id];
+                            linjeCache[niveau + ":" + id] = null;
+                        });
+                    });
+            })(ids.slice(i, i + 60));
+        }
+    }
+
+    function tegnKort(ture) {
+        startKort();
+        if (!kort) return;
+        var medSted = ture.filter(function (t) { return t.lat !== null && t.lon !== null; });
+        var noegle = medSted.map(function (t) { return t.id; }).join(",");
+        if (noegle === kortNoegle) return;
+        kortNoegle = noegle;
+        // De nyeste ture får linjer først, hvis der er for mange.
+        kortTure = medSted.slice().sort(function (a, b) { return b.ts - a.ts; });
+        prikLag.clearLayers();
+        var graenser = null, brugt = {};
+        kortTure.forEach(function (t) {
+            var k = kind(t);
+            brugt[k] = true;
+            var prik = L.circleMarker([t.lat, t.lon], { radius: 5, color: "#fff", weight: 2, fillColor: KIND_COLORS[k], fillOpacity: 1 });
+            prik.bindTooltip(t.title);
+            prik.bindPopup(function () { return popupIndhold(t); });
+            prikLag.addLayer(prik);
+            var b = t.bbox ? L.latLngBounds([t.bbox[0], t.bbox[1]], [t.bbox[2], t.bbox[3]]) : L.latLngBounds([t.lat, t.lon], [t.lat, t.lon]);
+            graenser = graenser ? graenser.extend(b) : b;
+        });
+        var tegn = $("stat-kort-tegn");
+        if (!tegn) {
+            tegn = document.createElement("div");
+            tegn.id = "stat-kort-tegn";
+            tegn.className = "stat-kort-tegn";
+            $("stat-kort-kort").appendChild(tegn);
+        }
+        tegn.innerHTML = "";
+        Object.keys(KIND_COLORS).forEach(function (k) {
+            if (!brugt[k]) return;
+            var s = document.createElement("span");
+            var p = document.createElement("i");
+            p.style.background = KIND_COLORS[k];
+            s.appendChild(p);
+            s.appendChild(document.createTextNode(KIND_NAVNE[k]));
+            tegn.appendChild(s);
+        });
+        if (graenser) kort.fitBounds(graenser, { padding: [24, 24], maxZoom: 14 });
+        tegnLinjer();
+    }
+
+    // ---------- Del denne visning ----------
+    function filterTekst() {
+        var dele = [];
+        dele.push(state.kat.length ? state.kat.join(", ") : "Alle kategorier");
+        dele.push(state.akt.length ? state.akt.map(function (a) { return activityNames[a] || "?"; }).join(", ") : "Alle aktiviteter");
+        dele.push({ alle: "Spor og ruter", spor: "Spor", rute: "Ruter" }[state.type]);
+        var fra = state.fra ? dato(new Date(state.fra + "T00:00:00").getTime()) : "";
+        var til = state.til ? dato(new Date(state.til + "T00:00:00").getTime()) : "";
+        dele.push(fra && til ? fra + " – " + til : fra ? "fra " + fra : til ? "til " + til : "Hele perioden");
+        return dele.join(" · ");
+    }
+
+    function kopier(tekst, knap) {
+        function ok() {
+            var gammel = knap.textContent;
+            knap.textContent = "Kopieret";
+            setTimeout(function () { knap.textContent = gammel; }, 1500);
+        }
+        if (navigator.clipboard) navigator.clipboard.writeText(tekst).then(ok, function () {});
+    }
+
+    function bindDeling() {
+        var dialog = $("stat-del-dialog");
+        if (!dialog) return;
+        var fejl = $("stat-del-fejl");
+        function visFejl(tekst) { fejl.textContent = tekst; fejl.hidden = false; }
+
+        $("stat-del-knap").addEventListener("click", function () {
+            fejl.hidden = true;
+            $("stat-del-form").hidden = false;
+            $("stat-del-resultat").hidden = true;
+            $("stat-del-filter").textContent = filterTekst();
+            var n = filtreredeTure().length;
+            $("stat-del-antal").textContent = (n === 1 ? "1 tur" : nf0.format(n) + " ture") + " passer lige nu." +
+                (state.til ? "" : " Nye ture, der passer, kommer automatisk med.");
+            $("stat-del-statistik").checked = state.stat;
+            $("stat-del-titel").value = "";
+            dialog.showModal();
+        });
+        $("stat-del-statistik").addEventListener("change", function () { saetStatistik($("stat-del-statistik").checked); });
+        $("stat-del-luk").addEventListener("click", function () { dialog.close(); });
+        dialog.addEventListener("click", function (ev) { if (ev.target === dialog) dialog.close(); });
+
+        $("stat-del-lav").addEventListener("click", function () {
+            var knap = $("stat-del-lav");
+            fejl.hidden = true;
+            var body = new URLSearchParams({
+                csrf_token: CSRF, action: "create", type: state.type, fra: state.fra, til: state.til,
+                title: $("stat-del-titel").value, show_stats: state.stat ? "1" : "0"
+            });
+            state.kat.forEach(function (k) { if (data.category_ids[k]) body.append("categories[]", String(data.category_ids[k])); });
+            state.akt.forEach(function (a) { body.append("activities[]", a); });
+            knap.disabled = true;
+            fetch("/del-spor.php", { method: "POST", body: body, credentials: "same-origin" })
+                .then(function (res) { return res.json(); })
+                .then(function (svar) {
+                    if (!svar.success) { visFejl((svar.errors || []).join(" ") || "Der skete en fejl. Prøv igen."); return; }
+                    $("stat-del-url").value = svar.link.url;
+                    $("stat-del-form").hidden = true;
+                    $("stat-del-resultat").hidden = false;
+                    $("stat-del-url").select();
+                    visLinks(svar.links);
+                })
+                .catch(function () { visFejl("Der skete en fejl. Prøv igen."); })
+                .then(function () { knap.disabled = false; });
+        });
+        $("stat-del-kopier").addEventListener("click", function () { kopier($("stat-del-url").value, $("stat-del-kopier")); });
+
+        fetch("/del-spor.php", { credentials: "same-origin" })
+            .then(function (res) { return res.json(); })
+            .then(function (svar) { if (svar.success) visLinks(svar.links); })
+            .catch(function () { /* listen er ikke kritisk */ });
+    }
+
+    function knapEl(tag, tekst, klasse) {
+        var b = document.createElement(tag);
+        if (tag === "button") b.type = "button";
+        b.className = klasse;
+        b.textContent = tekst;
+        return b;
+    }
+
+    function visLinks(links) {
+        var liste = $("stat-link-liste");
+        if (!liste) return;
+        $("stat-links").hidden = !links.length;
+        liste.innerHTML = "";
+        links.forEach(function (l) {
+            var li = document.createElement("li");
+            var top = document.createElement("div");
+            top.className = "stat-link-top";
+            var navn = document.createElement("strong");
+            navn.textContent = l.title || l.summary;
+            top.appendChild(navn);
+            if (l.show_stats) top.appendChild(knapEl("span", "med statistik", "stat-link-maerke"));
+            li.appendChild(top);
+            var info = document.createElement("div");
+            info.className = "stat-note";
+            info.textContent = (l.title ? l.summary + " · " : "") + "lavet " + dato(new Date(l.created + "T00:00:00").getTime());
+            li.appendChild(info);
+            var knapper = document.createElement("div");
+            knapper.className = "stat-link-knapper";
+            var aabn = knapEl("a", "Åbn", "btn");
+            aabn.href = l.url;
+            aabn.target = "_blank";
+            aabn.rel = "noopener";
+            var kop = knapEl("button", "Kopiér link", "btn");
+            kop.addEventListener("click", function () { kopier(l.url, kop); });
+            var slet = knapEl("button", "Slet", "btn btn-danger");
+            slet.addEventListener("click", function () {
+                if (!confirm("Slet linket? Det holder op med at virke med det samme.")) return;
+                fetch("/del-spor.php", { method: "POST", credentials: "same-origin",
+                    body: new URLSearchParams({ csrf_token: CSRF, action: "revoke", id: String(l.id) }) })
+                    .then(function (res) { return res.json(); })
+                    .then(function (svar) {
+                        if (svar.success) visLinks(svar.links);
+                        else alert((svar.errors || []).join(" ") || "Linket kunne ikke slettes.");
+                    })
+                    .catch(function () { alert("Linket kunne ikke slettes. Prøv igen."); });
+            });
+            knapper.appendChild(aabn);
+            knapper.appendChild(kop);
+            knapper.appendChild(slet);
+            li.appendChild(knapper);
+            liste.appendChild(li);
+        });
+    }
+
     // ---------- Alt sammen ----------
-    function opdater() {
-        $("stat-fra-felt").hidden = $("stat-til-felt").hidden = state.periode !== "egen";
+    // filtreAendret = false: kun graf/statistik er ændret, så kortet bliver.
+    function opdater(filtreAendret) {
         skrivAdresse();
+        opdaterHurtigvalg();
         var ture = filtreredeTure();
         var besked = $("stat-besked");
         var harTure = ture.length > 0;
-        $("stat-tal").hidden = $("stat-graf-kort").hidden = $("stat-ture").hidden = !harTure;
+        $("stat-tal").hidden = $("stat-graf-kort").hidden = !harTure || !state.stat;
+        $("stat-ture").hidden = !harTure;
         if (!data.trips.length) {
             besked.textContent = DEL
-                ? "Der er ingen ture i kategorien endnu."
-                : "Du har ingen ruter eller spor endnu. Upload et spor i kontrolpanelet, så kommer statistikken her.";
+                ? "Der er ingen ture at vise endnu."
+                : "Du har ingen ruter eller spor endnu. Upload et spor i kontrolpanelet, så kommer de her.";
         } else if (!harTure) {
-            besked.textContent = "Ingen ture passer til filtrene. Prøv en længere periode eller andre kategorier.";
+            besked.textContent = "Ingen ture passer til filtrene. Prøv en længere periode, eller vælg Alle.";
         } else {
             besked.textContent = "";
         }
         besked.hidden = harTure;
+        if (filtreAendret !== false) tegnKort(ture);
         if (!harTure) return;
-        tegnNoegletal(ture);
-        tegnGraf(ture);
+        if (state.stat) {
+            tegnNoegletal(ture);
+            tegnGraf(ture);
+        }
         tegnTabel(ture);
     }
 
@@ -666,7 +959,7 @@
             byggAktiviteter();
             bindFiltre();
             bindDeling();
-            opdater();
+            opdater(true);
             // Grafen tegnes igen, når bredden ændres (fx telefon drejes).
             var bredde = $("stat-graf").clientWidth;
             window.addEventListener("resize", function () {
@@ -675,6 +968,6 @@
             });
         })
         .catch(function () {
-            $("stat-besked").textContent = "Statistikken kunne ikke hentes. Prøv at genindlæse siden.";
+            $("stat-besked").textContent = "Turene kunne ikke hentes. Prøv at genindlæse siden.";
         });
 })();

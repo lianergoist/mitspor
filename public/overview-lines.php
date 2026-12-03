@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * Forenklede ruter til kortet (kort.php).
+ * Forenklede ruter til kortene (kort.php og statistik.php).
  *
  *   GET overview-lines.php?ids=12345678,87654321&level=1&mine=1
  *
@@ -18,17 +18,17 @@ declare(strict_types=1);
  *
  * Alle ruter er private, så der skal være en af:
  *
- * - mine=1 (kortet "Mine ruter"): den indloggede brugers egne ruter.
- *   Kun her læses sessionen.
- * - alle=<nøgle> (kort.php?alle=…, "Del alle mine ruter"): alle ruter fra
- *   brugeren bag nøglen (app/user_share.php).
+ * - mine=1 (kortet "Mine ruter" og statistiksiden): den indloggede brugers
+ *   egne ruter. Kun her læses sessionen.
+ * - del=<nøgle> (statistik.php?del=…, "Del spor og ruter"): de ruter, der
+ *   passer til linkets filter (app/route_share.php).
  *
  * Ingen skrivning til databasen.
  */
 
 require_once __DIR__ . '/../app/db.php';
 require_once __DIR__ . '/../app/overview_lines.php';
-require_once __DIR__ . '/../app/user_share.php';
+require_once __DIR__ . '/../app/route_share.php';
 
 const LINES_MAX_IDS = 60;
 const LINES_MAX_COMPUTE = 10;      // nye linjer, der beregnes pr. forespørgsel
@@ -55,17 +55,21 @@ if (!$ids) {
     exit;
 }
 
-$alleToken = (string) ($_GET['alle'] ?? '');
-$params = $ids;
-if ($alleToken !== '') {
-    $alleOwner = user_share_find_owner(get_db(), $alleToken);
-    if ($alleOwner === null) {
+$delToken = (string) ($_GET['del'] ?? '');
+$params = [];
+$placeholders = [];
+foreach ($ids as $i => $id) {
+    $placeholders[] = ':id' . $i;
+    $params['id' . $i] = $id;
+}
+if ($delToken !== '') {
+    $share = route_share_find(get_db(), $delToken);
+    if ($share === null) {
         http_response_code(403);
         echo json_encode(['lines' => new stdClass(), 'pending' => []]);
         exit;
     }
-    $access = 'user_id = ?';
-    $params[] = $alleOwner['id'];
+    $access = route_share_where($share, $params);
 } else {
     session_start();
     $userId = (int) ($_SESSION['user_id'] ?? 0);
@@ -75,15 +79,14 @@ if ($alleToken !== '') {
         echo json_encode(['lines' => new stdClass(), 'pending' => []]);
         exit;
     }
-    $access = 'user_id = ?';
-    $params[] = $userId;
+    $access = "r.user_id = :uid AND r.status = 'active'";
+    $params['uid'] = $userId;
 }
 
-$placeholders = implode(',', array_fill(0, count($ids), '?'));
 $stmt = get_db()->prepare(
-    "SELECT public_id, gpx_file_path
-     FROM routes
-     WHERE public_id IN ($placeholders) AND $access AND status = 'active'"
+    'SELECT r.public_id, r.gpx_file_path
+     FROM routes r
+     WHERE r.public_id IN (' . implode(',', $placeholders) . ") AND $access"
 );
 $stmt->execute($params);
 $routes = $stmt->fetchAll();

@@ -10,7 +10,7 @@ require_once __DIR__ . '/../app/auth_dialogs.php';
 require_once __DIR__ . '/../app/app_login.php';
 require_once __DIR__ . '/../app/app_tilbage.php';
 require_once __DIR__ . '/../app/topbar_menu.php';
-require_once __DIR__ . '/../app/user_share.php';
+require_once __DIR__ . '/../app/route_share.php';
 require_once __DIR__ . '/../app/simple_page.php';
 
 $loggedIn = !empty($_SESSION['user_id']);
@@ -29,28 +29,22 @@ if ($loggedIn) {
 }
 
 // Kortet viser den indloggede brugers egne ruter (?mine=1, eller uden
-// parametre) eller ruterne bag et "Del alle mine ruter"-link (?alle=).
-// Der er ingen offentlige ruter, så en gæst uden link skal logge ind.
-$mine = true;
-
+// parametre). Der er ingen offentlige ruter, så en gæst skal logge ind.
 $pdo = get_db();
 
-// ?alle=<nøgle> viser alle ruter fra brugeren bag et
-// "Del alle mine ruter"-link (app/user_share.php). Nøglen gemmes i
-// sessionen, så de enkelte ruter og grupper også kan åbnes.
+// De gamle "Del alle mine ruter"-links (?alle=<nøgle>) er nu links uden
+// filter i "Del spor og ruter" med samme nøgle (app/route_share.php).
 $alleToken = (string) ($_GET['alle'] ?? '');
-$alleOwner = null;
 if ($alleToken !== '') {
-    $alleOwner = user_share_find_owner($pdo, $alleToken);
-    if ($alleOwner === null) {
+    if (route_share_find($pdo, $alleToken) === null) {
         http_response_code(404);
         simple_message_page('Linket virker ikke', 'Linket er slettet eller udskiftet af ejeren.');
         exit;
     }
-    user_share_remember($alleOwner['id'], $alleToken);
-    $mine = false;
+    header('Location: /statistik.php?del=' . rawurlencode($alleToken));
+    exit;
 }
-if ($mine && !$loggedIn) {
+if (!$loggedIn) {
     header('Location: /?showLogin=1');
     exit;
 }
@@ -66,13 +60,8 @@ $sql =
      JOIN activity_types a ON a.id = r.activity_type_id
      LEFT JOIN route_groups g ON g.id = r.group_id
      WHERE r.status = 'active' AND ";
-if ($alleOwner !== null) {
-    $stmt = $pdo->prepare($sql . 'r.user_id = :uid');
-    $stmt->execute(['uid' => $alleOwner['id']]);
-} else {
-    $stmt = $pdo->prepare($sql . 'r.user_id = :uid');
-    $stmt->execute(['uid' => (int) $_SESSION['user_id']]);
-}
+$stmt = $pdo->prepare($sql . 'r.user_id = :uid');
+$stmt->execute(['uid' => (int) $_SESSION['user_id']]);
 // Etaper i en gruppe (fx en 14-dages tur) vises som ÉN post på kortet.
 $publicRoutes = group_collapse_overview($stmt->fetchAll());
 ?>
@@ -83,12 +72,9 @@ $publicRoutes = group_collapse_overview($stmt->fetchAll());
     <link rel="icon" type="image/svg+xml" href="/grafik/favicon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="/grafik/favicon-32.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title><?= $alleOwner !== null ? 'Delte ruter – MitSpor' : 'Mine ruter – MitSpor' ?></title>
+    <title>Mine ruter – MitSpor</title>
 
     <meta name="robots" content="noindex, nofollow">
-<?php if ($alleOwner !== null): ?>
-    <meta name="referrer" content="same-origin">
-<?php endif; ?>
 
     <script src="/assets/tema.js?v=3"></script>
     <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
@@ -112,11 +98,7 @@ $publicRoutes = group_collapse_overview($stmt->fetchAll());
         <?php endif; ?>
 
         <div class="topbar-filters">
-            <?php if ($alleOwner !== null): ?>
-            <strong class="kort-titel">Delte ruter</strong>
-            <?php elseif ($mine): ?>
             <strong class="kort-titel">Mine ruter</strong>
-            <?php endif; ?>
             <div class="segmented-filter" role="group" aria-label="Filtrer ruter">
                 <button type="button" class="segmented-btn active" data-filter="">Alle</button>
                 <button type="button" class="segmented-btn" data-filter="category:water">Ruter på vand</button>
@@ -138,11 +120,7 @@ $publicRoutes = group_collapse_overview($stmt->fetchAll());
 
     <?= about_dialog() ?>
 
-    <?php if ($alleOwner !== null && !$publicRoutes): ?>
-        <div class="map-overlay-panel" style="top: calc(var(--topbar-height, 58px) + 8px); left: 12px; right: 12px; max-width: 420px; margin: 0 auto;">
-            Der er ingen ruter at vise endnu.
-        </div>
-    <?php elseif ($mine && !$publicRoutes): ?>
+    <?php if (!$publicRoutes): ?>
         <div class="map-overlay-panel" style="top: calc(var(--topbar-height, 58px) + 8px); left: 12px; right: 12px; max-width: 420px; margin: 0 auto;">
             Du har ingen ruter endnu. <a href="/editor/?new=1">Tegn en rute</a>, eller upload et GPX-spor i <a href="/dashboard.php">kontrolpanelet</a>.
         </div>
@@ -165,8 +143,8 @@ $publicRoutes = group_collapse_overview($stmt->fetchAll());
         });
     }
 
-    // Ekstra parameter til overview-lines.php: egne ruter eller et "Del alle"-link.
-    var LINES_SCOPE = <?= json_encode($alleOwner !== null ? '&alle=' . rawurlencode($alleToken) : ($mine ? '&mine=1' : '')) ?>;
+    // Ekstra parameter til overview-lines.php: egne ruter.
+    var LINES_SCOPE = '&mine=1';
     var map = L.map('map', { zoomControl: false }).setView([56.0, 10.0], 7);
 
     // Kortet ligger under topbaren og skifter størrelse, når topbaren gør
