@@ -637,6 +637,13 @@ html {
 .modal-dialog.images-dialog {
   max-width: 480px;
 }
+/* Metadata-dialogen er lige så bred som kontrolpanelets (340 px inkl.
+   luft) og går ikke ud over skærmen på en mobil. */
+#edit-meta-dialog {
+  box-sizing: border-box;
+  width: 340px;
+  max-width: 90vw;
+}
 .modal-close {
   position: absolute;
   top: 10px;
@@ -929,8 +936,12 @@ html {
   display: flex;
   gap: 8px;
 }
+#meta-panel .category-field {
+  min-width: 0;
+}
 #meta-panel .category-add input {
   flex: 1;
+  width: 0;
   min-width: 0;
 }
 

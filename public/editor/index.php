@@ -62,7 +62,7 @@ if ($initialRouteId === '' && $initialGroupId === '' && !$isNewRoute) {
 
 <script src="/assets/tema.js?v=3"></script>
 <link rel="stylesheet" href="../vendor/leaflet/leaflet.css" />
-<link rel="stylesheet" href="style.css?v=53" />
+<link rel="stylesheet" href="style.css?v=54" />
 </head>
 <body data-image-prefix="<?= htmlspecialchars(IMAGE_PUBLIC_URL_BASE . '/' . $userId . '/', ENT_QUOTES, 'UTF-8') ?>">
 

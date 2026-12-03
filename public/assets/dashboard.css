@@ -323,7 +323,12 @@
     margin: 1.4rem 0 0.4rem;
 }
 
-/* Kategorier i "Rediger metadata" (assets/dashboard-metadata.js). */
+/* Kategorier i "Rediger metadata" og "Upload GPX" (assets/kategori-vaelger.js).
+   min-width/width 0: feltet til ny kategori må ikke gøre fieldsetet bredere
+   end dialogens andre felter. */
+.category-field {
+    min-width: 0;
+}
 .category-field .category-list {
     display: flex;
     flex-wrap: wrap;
@@ -338,5 +343,6 @@
 }
 .category-field .category-add input {
     flex: 1;
+    width: 0;
     min-width: 0;
 }

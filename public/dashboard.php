@@ -78,7 +78,7 @@ $liveEvents = live_events_for_dashboard($pdo, $userId);
     <script src="/assets/tema.js?v=3"></script>
     <link rel="stylesheet" href="assets/style.css?v=43">
     <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-    <link rel="stylesheet" href="assets/dashboard.css?v=35">
+    <link rel="stylesheet" href="assets/dashboard.css?v=36">
 </head>
 <body>
 
