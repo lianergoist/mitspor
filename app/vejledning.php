@@ -68,9 +68,9 @@ function vejledning_kapitler(): array
             'enhed' => 'begge', 'klar' => true,
         ],
         'alle-ture' => [
-            'titel' => 'Del alle dine ruter',
-            'seo'   => 'Del alle dine ture og ruter med ét link',
-            'kort'  => 'Ét link til alle dine ture og grupper.',
+            'titel' => 'Del spor og ruter',
+            'seo'   => 'Del dine ture med ét link – alle eller kun dem, du vælger',
+            'kort'  => 'Ét link til de ture, du vælger.',
             'enhed' => 'begge', 'klar' => true,
         ],
         'planlaeg' => [

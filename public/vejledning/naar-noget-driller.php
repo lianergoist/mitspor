@@ -97,7 +97,7 @@ echo vj_overskrift('naar-noget-driller');
     <h3 class="vj-spm">Et link til en tur virker ikke</h3>
     <p>Står der <strong>Ingen adgang</strong> eller <strong>Linket virker ikke</strong>, er linket
     slettet eller udskiftet af ejeren. Links fra før december 2026 uden en nøgle til sidst virker ikke længere. Bed om et nyt link. Se
-    <a href="/vejledning/del-turen.php">Del turen med vennerne</a> og <a href="/vejledning/alle-ture.php">Del alle dine ruter</a>.</p>
+    <a href="/vejledning/del-turen.php">Del turen med vennerne</a> og <a href="/vejledning/alle-ture.php">Del spor og ruter</a>.</p>
 
     <h3 class="vj-spm">Andre kan ikke se min gruppe</h3>
     <p>Gruppen er privat. Send gruppens eget link (<strong>Del link</strong> på gruppens side). Et link til én etape

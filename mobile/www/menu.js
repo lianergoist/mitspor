@@ -79,10 +79,11 @@
         window.MitSporUploadVisning.logUd();
     }
 
-    // "Del alle mine ruter": kontrolpanelet åbner dialogen med linket
-    // (dashboard.php?del_alle=1, public/assets/del-alle.js).
+    // "Del spor og ruter": statistiksiden med statistikken skjult, hvor
+    // brugeren vælger turene og laver et link (public/statistik.php).
+    // Ældre app-versioner åbner dashboard.php?del_alle=1, der sender videre.
     function delAlle() {
-        window.MitSporApp.aabnSite('/dashboard.php?del_alle=1');
+        window.MitSporApp.aabnSite('/statistik.php?visning=del');
     }
 
     var startMenu = menu('menu-knap', 'menu', 'data-menu', {

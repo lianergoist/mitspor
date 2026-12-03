@@ -9,7 +9,7 @@ echo vj_overskrift('ordbog');
 // Ord, forklaring (escapet HTML) og evt. kapitel med mere.
 $ord = [
     ['Aktivitet', 'Hvad du lavede på turen, fx løb, cykling eller kajak. Den bestemmer, om turen tæller som en tur på vand eller på land.', 'udseende'],
-    ['Del alle mine ruter', 'Ét link til et kort med alle dine ture og grupper. Godt til den nærmeste familie.', 'alle-ture'],
+    ['Del spor og ruter', 'Ét link til et kort med de ture, du vælger, fx alle dine ture eller kun dine træninger. Nye ture, der passer, kommer automatisk med.', 'alle-ture'],
     ['Del link', 'Et hemmeligt link til én tur eller gruppe, som du kan sende til andre. Du kan slette det igen.', 'del-turen'],
     ['Download', 'At hente en tur som en GPX-fil, fx til dit GPS-ur. Alle, du deler turen med, kan hente den.', 'planlaeg'],
     ['Editor', 'Det sted på mitspor.dk, hvor du ændrer en tur: flytter prikker, sletter et stykke, tegner en ny rute eller sætter waypoints. Nemmest på en computer.', 'glemte-stop'],

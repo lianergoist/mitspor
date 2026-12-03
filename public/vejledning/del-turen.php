@@ -54,8 +54,8 @@ echo vj_overskrift('del-turen');
 
     <?= vj_godt('Flere ture på én gang', '
         <p>Skal vennerne se en hel ferie med flere etaper, så del gruppen i stedet. Se
-        <a href="/vejledning/ferie.php">Grupper og etaper</a>. Vil du dele alle dine ture, så se
-        <a href="/vejledning/alle-ture.php">Del alle dine ruter</a>.</p>
+        <a href="/vejledning/ferie.php">Grupper og etaper</a>. Vil du dele alle dine ture eller fx alle dine træninger, så se
+        <a href="/vejledning/alle-ture.php">Del spor og ruter</a>.</p>
     ') ?>
 
     <?= vj_godt('Tænk over, hvor turen starter', '

@@ -90,8 +90,8 @@ echo vj_overskrift('ferie');
         <p>Gruppen er privat, som alle ture. Vil du vise ferien for andre, så tryk på <strong>Del link</strong>
         øverst på gruppens side eller blandt gruppens værktøjer i kontrolpanelet, og send linket. Med linket kan
         de se gruppen og alle etaperne.</p>
-        <p>Du kan også sende et link til alle dine ture med <strong>Del alle mine ruter</strong>. Se
-        <a href="/vejledning/alle-ture.php">Del alle dine ruter</a>.</p>
+        <p>Du kan også sende et link til alle dine ture eller dem, du vælger, med <strong>Del spor og ruter</strong>. Se
+        <a href="/vejledning/alle-ture.php">Del spor og ruter</a>.</p>
     ') ?>
 
     <?= vj_godt('Grupper bliver også til af sig selv', '

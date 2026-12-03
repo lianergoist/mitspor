@@ -76,7 +76,7 @@ if ($shared !== null) {
     <script src="/assets/tema.js?v=3"></script>
     <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
     <link rel="stylesheet" href="/assets/style.css?v=43">
-    <link rel="stylesheet" href="/assets/statistik.css?v=7">
+    <link rel="stylesheet" href="/assets/statistik.css?v=8">
 </head>
 <body>
 
@@ -88,7 +88,6 @@ if ($shared !== null) {
         <?= topbar_menu($loggedIn ? [
             ['form' => '/logout.php', 'label' => 'Log ud'],
             ['href' => '/statistik.php', 'label' => 'Min statistik'],
-            ['href' => '/statistik.php?visning=del', 'label' => 'Del spor og ruter'],
             ['href' => '/dashboard.php', 'label' => 'Kontrolpanel'],
         ] : []) ?>
     </div>

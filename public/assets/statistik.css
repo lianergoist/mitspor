@@ -496,3 +496,17 @@ fieldset.stat-filter legend {
         width: 100%;
     }
 }
+
+/* Deledialogen: .modal-dialog label (style.css) stabler ellers felt og tekst lodret. */
+.modal-dialog label.stat-vis-statistik {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    color: var(--text);
+}
+#stat-del-dialog .modal-actions {
+    display: flex;
+    margin-top: 16px;
+}
