@@ -17,7 +17,8 @@ require_once __DIR__ . '/share_token.php';
  * (og-image.php?id=…&share=…). Nøglen indgår i billedets version, så et nyt
  * link giver et nyt billede, og billederne slettes, når linket slettes eller
  * udskiftes, og når ruten eller gruppen ændres (de laves igen ved næste
- * visning). "Del alle mine ruter" og livesendinger får ikke kortbilleder.
+ * visning). Livesendinger får ikke kortbilleder; "Del spor og ruter"-links
+ * får deres i app/og_share_image.php.
  *
  * Billedet er 1200x630 px: øverst et kort (OSM-tiles fra egen tile-cache)
  * med ruten tegnet ovenpå, nederst en bjælke med titel, aktivitet,
@@ -489,8 +490,10 @@ const OG_STAGE_COLORS = [
  * @param bool  $stages true: tegn hver linje i sin farve med et nummer ved
  *                      starten (en gruppe); false: én rød rute med start/mål-prikker
  * @param callable(int,int,int): ?array|null $fetch  tile-hentning (standard: tile_fetch)
+ * @param bool  $all    true: tegn alle linjer tyndt i hver sin 'rgb' uden
+ *                      prikker (et delingslink med mange ture)
  */
-function og_render_lines(array $meta, array $lines, ?callable $fetch = null, bool $stages = false): ?string
+function og_render_lines(array $meta, array $lines, ?callable $fetch = null, bool $stages = false, bool $all = false): ?string
 {
     if (!function_exists('imagecreatetruecolor') || !function_exists('imagettftext')) {
         return null;
@@ -555,6 +558,10 @@ function og_render_lines(array $meta, array $lines, ?callable $fetch = null, boo
         foreach ($projected as $i => $xy) {
             $rgb = OG_STAGE_COLORS[$i % count(OG_STAGE_COLORS)];
             og_draw_dot($layer, $xy[0][0], $xy[0][1], $dotRadius * $s, $rgb);
+        }
+    } elseif ($all) {
+        foreach ($projected as $i => $xy) {
+            og_draw_route($layer, $xy, 5 * $s, 2 * $s, $lines[$i]['rgb'] ?? [229, 57, 53]);
         }
     } else {
         $xy = $projected[0];

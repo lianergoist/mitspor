@@ -6,6 +6,7 @@ declare(strict_types=1);
  *
  *   /og-image.php?id=12345678&share=<nøgle>      en delt rute
  *   /og-image.php?group=12345678&share=<nøgle>   en delt gruppe (etape-tur)
+ *   /og-image.php?del=<nøgle>                     et "Del spor og ruter"-link
  *
  * - Kun med rutens eller gruppens delingsnøgle får man et kortbillede. Alt
  *   andet (forkert eller slettet nøgle, slettet rute, ukendt id, generering
@@ -19,6 +20,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../app/db.php';
 require_once __DIR__ . '/../app/og_image.php';
+require_once __DIR__ . '/../app/og_share_image.php';
 
 function og_serve_fallback(): never
 {
@@ -53,6 +55,21 @@ function og_serve_file(string $path): never
 
 $pdo = get_db();
 $shareToken = (string) ($_GET['share'] ?? '');
+
+// --- "Del spor og ruter"-link (route_share_find() tæller forkerte nøgler) ---
+if (isset($_GET['del'])) {
+    $share = route_share_find($pdo, (string) $_GET['del']);
+    if ($share === null) {
+        og_serve_fallback();
+    }
+    @set_time_limit(40);
+    @ignore_user_abort(true);
+    $path = og_get_share_image($share, og_share_routes($pdo, $share));
+    if ($path === null) {
+        og_serve_fallback();
+    }
+    og_serve_file($path);
+}
 
 // --- Gruppe (etape-tur) ---
 if (isset($_GET['group'])) {

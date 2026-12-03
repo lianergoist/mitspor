@@ -22,6 +22,7 @@ require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/csrf.php';
 require_once __DIR__ . '/../app/topbar_menu.php';
 require_once __DIR__ . '/../app/route_share.php';
+require_once __DIR__ . '/../app/og_share_image.php';
 require_once __DIR__ . '/../app/simple_page.php';
 
 $h = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
@@ -39,6 +40,11 @@ if ($shareToken !== '') {
     }
     route_share_remember($shared['id'], $shareToken);
     $sharedSummary = route_share_summary($shared, route_share_activity_names($pdo));
+    // Delingsbillede (og:image) med linkets ture; ?v= skifter, når turene ændres.
+    $ogTitle = $shared['title'] ?? ('Ture delt af ' . $shared['display_name']);
+    $ogDescription = 'Delt af ' . $shared['display_name'] . ' · ' . $sharedSummary;
+    $ogImageUrl = APP_BASE_URL . '/og-image.php?del=' . urlencode($shareToken)
+        . '&v=' . og_share_version($shared, og_share_routes($pdo, $shared));
     $loggedIn = !empty($_SESSION['user_id']) && current_user((int) $_SESSION['user_id']) !== null;
 } else {
     $userId = require_login();
@@ -73,6 +79,21 @@ if ($shared !== null) {
     <meta name="referrer" content="same-origin">
 <?php endif; ?>
     <title><?= $h($pageTitle) ?> – MitSpor</title>
+<?php if ($shared !== null): ?>
+    <meta name="description" content="<?= $h($ogDescription) ?>">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="MitSpor">
+    <meta property="og:title" content="<?= $h($ogTitle) ?>">
+    <meta property="og:description" content="<?= $h($ogDescription) ?>">
+    <meta property="og:url" content="<?= $h(APP_BASE_URL . '/statistik.php?del=' . urlencode($shareToken)) ?>">
+    <meta property="og:image" content="<?= $h($ogImageUrl) ?>">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="<?= $h('Kort over turene i ' . $ogTitle) ?>">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="<?= $h($ogImageUrl) ?>">
+<?php endif; ?>
     <script src="/assets/tema.js?v=3"></script>
     <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
     <link rel="stylesheet" href="/assets/style.css?v=43">

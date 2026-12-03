@@ -6,6 +6,7 @@ session_start();
 require_once __DIR__ . '/../app/db.php';
 require_once __DIR__ . '/../app/csrf.php';
 require_once __DIR__ . '/../app/route_share.php';
+require_once __DIR__ . '/../app/og_share_image.php';
 
 /*
  * "Del spor og ruter" (app/route_share.php): ejerens links med filter.
@@ -110,6 +111,7 @@ if ($action === 'revoke') {
     $pdo->prepare('DELETE FROM route_share_categories WHERE share_id = :id')->execute(['id' => $id]);
     $pdo->prepare('DELETE FROM route_share_activities WHERE share_id = :id')->execute(['id' => $id]);
     $pdo->commit();
+    og_delete_share_images($id);
     echo json_encode(['success' => true, 'links' => del_spor_links($pdo, $userId)], JSON_UNESCAPED_UNICODE);
     exit;
 }

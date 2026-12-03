@@ -5,6 +5,7 @@ require_once __DIR__ . '/route_deletion.php';
 require_once __DIR__ . '/route_groups.php';
 require_once __DIR__ . '/image_storage.php';
 require_once __DIR__ . '/live.php';
+require_once __DIR__ . '/og_share_image.php';
 
 /**
  * Sletter en brugers konto permanent:
@@ -36,7 +37,12 @@ function delete_account(PDO $pdo, array $user): void
     }
     $pdo->prepare('DELETE FROM route_groups WHERE user_id = :uid')->execute(['uid' => $userId]);
 
-    // --- Delingslinks ("Del spor og ruter") med deres filtre ---
+    // --- Delingslinks ("Del spor og ruter") med deres filtre og billeder ---
+    $stmt = $pdo->prepare('SELECT id FROM route_shares WHERE user_id = :uid');
+    $stmt->execute(['uid' => $userId]);
+    foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $shareId) {
+        og_delete_share_images((int) $shareId);
+    }
     $pdo->prepare(
         'DELETE s, c, a FROM route_shares s
          LEFT JOIN route_share_categories c ON c.share_id = s.id
