@@ -916,6 +916,24 @@ html {
   font-size: 14px;
 }
 
+/* Kategorier i metadata-dialogen (assets/kategori-vaelger.js). */
+#meta-panel .category-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+#meta-panel .category-list:empty {
+  display: none;
+}
+#meta-panel .category-add {
+  display: flex;
+  gap: 8px;
+}
+#meta-panel .category-add input {
+  flex: 1;
+  min-width: 0;
+}
+
 #meta-panel .notice-field {
   font-size: 12px;
   color: var(--warn-text);

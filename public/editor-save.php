@@ -33,6 +33,7 @@ require_once __DIR__ . '/../app/route_creation.php';
 require_once __DIR__ . '/../app/route_update.php';
 require_once __DIR__ . '/../app/route_groups.php';
 require_once __DIR__ . '/../app/markers.php';
+require_once __DIR__ . '/../app/route_categories.php';
 
 header('Content-Type: application/json; charset=UTF-8');
 
@@ -119,6 +120,17 @@ if (strlen($gpxContent) > MAX_UPLOAD_SIZE_BYTES) {
     json_fail_editor(['Ruten er for stor (maks ' . (MAX_UPLOAD_SIZE_BYTES / 1024 / 1024) . ' MB).']);
 }
 
+// Kategorier: kun hvis kalderen sender categories_sent=1 (upload-dialogen og
+// editorens første gem). Tjekkes før noget gemmes.
+$categoryNames = null;
+if (array_key_exists('categories_sent', $_POST)) {
+    $normalized = category_normalize_names($_POST['categories'] ?? []);
+    if ($normalized['error'] !== null) {
+        json_fail_editor([$normalized['error']]);
+    }
+    $categoryNames = $normalized['names'];
+}
+
 $pdo = get_db();
 
 if ($routePublicId !== '') {
@@ -200,6 +212,13 @@ if (array_key_exists('group_id', $_POST)) {
     $groupResult = group_assign_route_by_public_ids($pdo, (int) $user['id'], (string) $responsePublicId, (string) $_POST['group_id']);
     if (!$groupResult['success']) {
         json_fail_editor($groupResult['errors']);
+    }
+}
+
+if ($categoryNames !== null) {
+    $categoryResult = category_set_for_route($pdo, (int) $user['id'], (int) $result['route_id'], $categoryNames);
+    if (!$categoryResult['success']) {
+        json_fail_editor($categoryResult['errors']);
     }
 }
 

@@ -14,47 +14,11 @@
     var errorsBox = document.getElementById("meta-dialog-errors");
     var groupSelect = document.getElementById("dmeta-group");
     var submitBtn = form.querySelector('button[type="submit"]');
-    var categoryList = document.getElementById("dmeta-categories");
-    var categoryInput = document.getElementById("dmeta-category-new");
-    var CATEGORY_MAX = 40;
-
-    // Tilføjer en tjekboks til kategorien, hvis den ikke findes (uden
-    // forskel på store og små bogstaver). Giver tjekboksen tilbage.
-    function addCategory(name, checked) {
-        name = name.replace(/\s+/g, " ").trim().slice(0, CATEGORY_MAX);
-        if (!name) return null;
-        var boxes = categoryList.querySelectorAll('input[type="checkbox"]');
-        for (var i = 0; i < boxes.length; i++) {
-            if (boxes[i].value.toLowerCase() === name.toLowerCase()) {
-                if (checked) boxes[i].checked = true;
-                return boxes[i];
-            }
-        }
-        var label = document.createElement("label");
-        label.className = "checkbox-field category-chip";
-        var box = document.createElement("input");
-        box.type = "checkbox";
-        box.name = "categories[]";
-        box.value = name;
-        box.checked = !!checked;
-        label.appendChild(box);
-        label.appendChild(document.createTextNode(" " + name));
-        categoryList.appendChild(label);
-        return box;
-    }
-
-    function addTypedCategory() {
-        if (addCategory(categoryInput.value, true)) categoryInput.value = "";
-        categoryInput.focus();
-    }
-
-    document.getElementById("dmeta-category-add").addEventListener("click", addTypedCategory);
-    // Enter i feltet tilføjer kategorien i stedet for at gemme formularen.
-    categoryInput.addEventListener("keydown", function (ev) {
-        if (ev.key === "Enter") {
-            ev.preventDefault();
-            addTypedCategory();
-        }
+    // Kategorivælgeren (assets/kategori-vaelger.js).
+    var categories = MitSporKategorier.init({
+        list: document.getElementById("dmeta-categories"),
+        input: document.getElementById("dmeta-category-new"),
+        addBtn: document.getElementById("dmeta-category-add")
     });
 
     // Advarslen om tidsstempler i en Rute (assets/route-meta-dialog.js).
@@ -93,9 +57,7 @@
                     if (groupSelect) groupSelect.value = data.group_id || "";
                     document.getElementById(data.route_type === "spor" ? "dmeta-type-spor" : "dmeta-type-rute").checked = true;
                     timeNotice.setHasTimeData(!!data.has_time_data);
-                    categoryList.innerHTML = "";
-                    (data.all_categories || []).forEach(function (name) { addCategory(name, false); });
-                    (data.categories || []).forEach(function (name) { addCategory(name, true); });
+                    categories.fill(data.all_categories, data.categories);
                     dialog.showModal();
                 })
                 .catch(function () { alert("Kunne ikke hente ruten."); });
@@ -105,7 +67,7 @@
     form.addEventListener("submit", function (ev) {
         ev.preventDefault();
         // En skrevet, men ikke tilføjet kategori kommer med.
-        if (categoryInput.value.trim()) addTypedCategory();
+        categories.flush();
         errorsBox.hidden = true;
         submitBtn.disabled = true;
         fetch("update-route-metadata.php", { method: "POST", body: new FormData(form), credentials: "same-origin" })

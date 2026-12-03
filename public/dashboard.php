@@ -12,6 +12,7 @@ require_once __DIR__ . '/../app/db.php';
 require_once __DIR__ . '/../app/csrf.php';
 require_once __DIR__ . '/../app/auth.php';
 require_once __DIR__ . '/../app/route_groups.php';
+require_once __DIR__ . '/../app/route_categories.php';
 require_once __DIR__ . '/../app/app_hent.php';
 require_once __DIR__ . '/../app/markers.php';
 require_once __DIR__ . '/../app/live.php';
@@ -728,7 +729,7 @@ $firstTab = (!$sporRoutes && $ruteRoutes) ? 'tab-rute' : 'tab-spor';
         </label>
         <?php endif; ?>
 
-        <?php // Kategorier (fx Træning, Konkurrence, Fritid). Tjekboksene laves af assets/dashboard-metadata.js. ?>
+        <?php // Kategorier (fx Træning, Konkurrence, Fritid). Tjekboksene laves af assets/dashboard-metadata.js (kategori-vaelger.js). ?>
         <fieldset class="category-field">
             <legend>Kategorier</legend>
             <input type="hidden" name="categories_sent" value="1">
@@ -816,6 +817,16 @@ $firstTab = (!$sporRoutes && $ruteRoutes) ? 'tab-rute' : 'tab-spor';
         </label>
 
         <?php render_marker_picker('upload-marker-default'); ?>
+
+        <?php // Kategorier. Tjekboksene laves af assets/dashboard.js (kategori-vaelger.js). Gælder alle etaper ved flere filer. ?>
+        <fieldset class="category-field">
+            <legend>Kategorier</legend>
+            <div id="upload-categories" class="category-list" data-all="<?= dash_h(json_encode(category_list_for_user($pdo, $userId), JSON_UNESCAPED_UNICODE)) ?>"></div>
+            <div class="category-add">
+                <input type="text" id="upload-category-new" maxlength="40" placeholder="Ny kategori" aria-label="Ny kategori">
+                <button type="button" class="btn" id="upload-category-add">Tilføj</button>
+            </div>
+        </fieldset>
 
         <fieldset>
             <legend>Type</legend>
@@ -1086,13 +1097,14 @@ $firstTab = (!$sporRoutes && $ruteRoutes) ? 'tab-rute' : 'tab-spor';
 <script src="assets/gpx-tools.js?v=3"></script>
 <script src="assets/topbar-menu.js?v=1"></script>
 <script src="assets/genindlaes.js?v=1"></script>
-<script src="assets/dashboard.js?v=35"></script>
+<script src="assets/kategori-vaelger.js?v=1"></script>
+<script src="assets/dashboard.js?v=36"></script>
 <script src="assets/del-link.js?v=2"></script>
 <script src="assets/dashboard-tools.js?v=10"></script>
 <script src="assets/activity-marker.js?v=3"></script>
 <script src="assets/dashboard-map.js?v=7"></script>
 <script src="assets/dashboard-live.js?v=3"></script>
-<script src="assets/dashboard-metadata.js?v=2"></script>
+<script src="assets/dashboard-metadata.js?v=3"></script>
 
 </body>
 </html>

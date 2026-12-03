@@ -537,10 +537,10 @@ function markerDefaultPreview(select, box) {
             progressEl.textContent = 'Uploader ' + (i + 1) + ' af ' + parts.length + ': ' + part.title;
             try {
                 var content = await part.read();
-                var body = new URLSearchParams(Object.assign({}, common, {
+                var body = appendCategories(new URLSearchParams(Object.assign({}, common, {
                     gpx_data: content,
                     title: part.title
-                }));
+                })));
                 var res = await fetch('editor-save.php', { method: 'POST', body: body });
                 var data = await res.json();
                 if (!res.ok || !data.success) {
@@ -599,6 +599,21 @@ function markerDefaultPreview(select, box) {
     var csrfToken = document.getElementById('upload-csrf-token').value;
     var pendingGpxContent = null;
 
+    // Kategorier (assets/kategori-vaelger.js). Gælder alle etaper ved flere filer/spor.
+    var uploadCategoryList = document.getElementById('upload-categories');
+    var uploadCategories = MitSporKategorier.init({
+        list: uploadCategoryList,
+        input: document.getElementById('upload-category-new'),
+        addBtn: document.getElementById('upload-category-add')
+    });
+    var allCategories = [];
+    try { allCategories = JSON.parse(uploadCategoryList.getAttribute('data-all') || '[]'); } catch (e) { /* tom liste */ }
+    function appendCategories(body) {
+        body.append('categories_sent', '1');
+        uploadCategories.names().forEach(function (name) { body.append('categories[]', name); });
+        return body;
+    }
+
     var metaBehavior = RouteMetaDialog.init({
         routeTypeRute: 'upload-route-type-rute',
         timeInRuteNotice: 'upload-time-in-rute-notice'
@@ -624,6 +639,7 @@ function markerDefaultPreview(select, box) {
 
     function resetDialog() {
         form.reset();
+        uploadCategories.fill(allCategories, []);
         updateUploadDefaultMarker();
         form.hidden = false;
         errorsEl.hidden = true;
@@ -701,6 +717,7 @@ function markerDefaultPreview(select, box) {
             route_type: document.querySelector('#upload-form input[name="route_type"]:checked').value,
             marker_icon: selectedUploadMarker()
         });
+        appendCategories(body);
 
         fetch('editor-save.php', { method: 'POST', body: body })
             .then(function (res) { return res.json().then(function (data) { return { status: res.status, data: data }; }); })
@@ -722,6 +739,8 @@ function markerDefaultPreview(select, box) {
     form.addEventListener('submit', function (ev) {
         ev.preventDefault();
         errorsEl.hidden = true;
+        // En skrevet, men ikke tilføjet kategori kommer med.
+        uploadCategories.flush();
 
         if (!fileInput.files[0]) {
             errorsEl.textContent = 'Vælg en GPX-fil.';

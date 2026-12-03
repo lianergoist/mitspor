@@ -7,6 +7,7 @@ require_once __DIR__ . '/../../app/db.php';
 require_once __DIR__ . '/../../app/csrf.php';
 require_once __DIR__ . '/../../app/auth.php';
 require_once __DIR__ . '/../../app/topbar_menu.php';
+require_once __DIR__ . '/../../app/route_categories.php';
 
 $userId = require_login();
 $user = current_user($userId);
@@ -61,7 +62,7 @@ if ($initialRouteId === '' && $initialGroupId === '' && !$isNewRoute) {
 
 <script src="/assets/tema.js?v=3"></script>
 <link rel="stylesheet" href="../vendor/leaflet/leaflet.css" />
-<link rel="stylesheet" href="style.css?v=52" />
+<link rel="stylesheet" href="style.css?v=53" />
 </head>
 <body data-image-prefix="<?= htmlspecialchars(IMAGE_PUBLIC_URL_BASE . '/' . $userId . '/', ENT_QUOTES, 'UTF-8') ?>">
 
@@ -153,6 +154,16 @@ if ($initialRouteId === '' && $initialGroupId === '' && !$isNewRoute) {
       </select>
     </label>
     <?php endif; ?>
+
+    <?php // Kategorier. Tjekboksene laves af app.js (assets/kategori-vaelger.js). ?>
+    <fieldset class="category-field">
+      <legend>Kategorier</legend>
+      <div id="meta-categories" class="category-list" data-all="<?= htmlspecialchars(json_encode(category_list_for_user($pdo, $userId), JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>"></div>
+      <div class="category-add">
+        <input type="text" id="meta-category-new" maxlength="40" placeholder="Ny kategori" aria-label="Ny kategori">
+        <button type="button" class="btn btn-small" id="meta-category-add">Tilføj</button>
+      </div>
+    </fieldset>
 
     <fieldset>
       <legend>Type</legend>
@@ -453,7 +464,7 @@ if ($initialRouteId === '' && $initialGroupId === '' && !$isNewRoute) {
 
     <h3>Menuen (☰)</h3>
     <ul>
-      <li><strong>Rediger metadata:</strong> titel, beskrivelse, gruppe og rute/spor. Findes, når ruten er gemt første gang.</li>
+      <li><strong>Rediger metadata:</strong> titel, beskrivelse, gruppe, kategorier og rute/spor. Findes, når ruten er gemt første gang.</li>
       <li><strong>Slet datafelter:</strong> fjerner et felts data helt fra filen, fx tidsstempler, puls eller højdedata. Visninger, der bygger på feltet, forsvinder fra rutens side.</li>
       <li><strong>Rediger højdedata:</strong> viser rutens højder og kan hente nye fra internettet eller slette dem.</li>
       <li><strong>Udtynd punkter:</strong> gør filen mindre og editoren hurtigere ved at beholde færre punkter.</li>
@@ -469,6 +480,7 @@ if ($initialRouteId === '' && $initialGroupId === '' && !$isNewRoute) {
 <script src="../assets/route-meta-dialog.js?v=3"></script>
 <script src="../assets/gpx-field-labels.js?v=4"></script>
 <script src="../assets/gpx-tools.js?v=3"></script>
-<script src="app.js?v=58"></script>
+<script src="../assets/kategori-vaelger.js?v=1"></script>
+<script src="app.js?v=59"></script>
 </body>
 </html>

@@ -2630,8 +2630,48 @@
   }
 
   // ---------- Metadata-panel ----------
+  // Kategorier (assets/kategori-vaelger.js). For en gemt rute hentes de
+  // fra route-metadata.php; indtil svaret er kommet, sendes de ikke med,
+  // så et hurtigt Gem ikke sletter rutens kategorier.
+  const metaCategoryList = el("meta-categories");
+  const metaCategories = window.MitSporKategorier.init({
+    list: metaCategoryList,
+    input: el("meta-category-new"),
+    addBtn: el("meta-category-add")
+  });
+  let allCategories = [];
+  try { allCategories = JSON.parse(metaCategoryList.getAttribute("data-all") || "[]"); } catch (e) { /* tom liste */ }
+  let metaCategoriesReady = false; // må kategorierne i dialogen sendes med?
+  let metaCategoriesFor = null;    // ruten, dialogens kategorier hører til
+  let newRouteCategoriesFilled = false;
+
+  async function loadMetaCategories(routeId) {
+    metaCategoriesReady = false;
+    metaCategoriesFor = routeId;
+    metaCategories.fill(allCategories, []);
+    try {
+      const res = await fetch("../route-metadata.php?id=" + encodeURIComponent(routeId), { credentials: "same-origin" });
+      const data = await res.json();
+      if (metaCategoriesFor !== routeId || !data.success) return;
+      allCategories = data.all_categories || allCategories;
+      metaCategories.fill(allCategories, data.categories);
+      metaCategoriesReady = true;
+    } catch (e) {
+      /* kategorierne sendes så ikke med, og de gemte bevares */
+    }
+  }
+
+  function rememberCategories(names) {
+    names.forEach((name) => {
+      if (!allCategories.some((c) => c.toLowerCase() === name.toLowerCase())) allCategories.push(name);
+    });
+  }
+
   function getMetaFromForm() {
+    metaCategories.flush();
     return {
+      // null = kategorierne er ikke hentet endnu -> sendes ikke
+      categories: metaCategoriesReady ? metaCategories.names() : null,
       title: el("meta-title").value,
       description: el("meta-description").value,
       activityTypeId: el("meta-activity").value,
@@ -2656,6 +2696,12 @@
     el("edit-meta-heading").textContent = "Gem ny rute";
     el("btn-save-meta-label").textContent = "Gem rute";
     el("meta-activity-field").hidden = false;
+    if (!newRouteCategoriesFilled) {
+      metaCategories.fill(allCategories, []);
+      newRouteCategoriesFilled = true;
+    }
+    metaCategoriesFor = null;
+    metaCategoriesReady = true;
     metaBehavior.refresh();
     if (dialog) dialog.showModal();
   }
@@ -2694,7 +2740,14 @@
     const typeRadio = el(routeMeta.route_type === "spor" ? "meta-route-type-spor" : "meta-route-type-rute");
     typeRadio.checked = true;
     metaBehavior.setHasTimeData(!!state && window.GpxTools.detectFields(toolGpx()).indexOf("time") !== -1);
+    loadMetaCategories(groupMode ? routeMeta.route_id : currentRouteId);
     if (!el("edit-meta-dialog").open) el("edit-meta-dialog").showModal();
+  }
+
+  function appendCategories(body, meta) {
+    if (!meta.categories) return;
+    body.append("categories_sent", "1");
+    meta.categories.forEach((name) => body.append("categories[]", name));
   }
 
   async function saveExistingMeta(meta) {
@@ -2707,6 +2760,7 @@
       route_type: meta.routeType
     });
     if (meta.groupId !== null && meta.groupId !== undefined) body.append("group_id", meta.groupId);
+    appendCategories(body, meta);
 
     const res = await fetch("../update-route-metadata.php", { method: "POST", body });
     const data = await res.json();
@@ -2721,6 +2775,7 @@
       route_type: meta.routeType,
       group_id: meta.groupId !== null && meta.groupId !== undefined ? meta.groupId : routeMeta.group_id
     });
+    if (meta.categories) rememberCategories(meta.categories);
     if (groupMode) return; // titlen øverst er gruppens
     setRouteTitleLabel(routeMeta.title);
     currentFilename = routeMeta.title + ".gpx";
@@ -3191,6 +3246,7 @@
       body.append("activity_type_id", meta.activityTypeId);
       body.append("route_type", meta.routeType);
       if (meta.groupId !== null && meta.groupId !== undefined) body.append("group_id", meta.groupId);
+      appendCategories(body, meta);
     }
 
     try {
@@ -3207,6 +3263,7 @@
       if (enabledForSave) enabledFunctions = enabledForSave;
       availableFunctionsAtSave = availableFunctionKeys(content);
       markServerSaved();
+      if (meta && meta.categories) rememberCategories(meta.categories);
       setStatus("Gemt på platformen");
 
       if (wasNewRoute) {
