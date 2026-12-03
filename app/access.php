@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/share_token.php';
 require_once __DIR__ . '/user_share.php';
+require_once __DIR__ . '/category_share.php';
 
 /*
  * Hvem må se en rute, et spor eller en gruppe? Alt er privat, så kun:
@@ -12,6 +13,8 @@ require_once __DIR__ . '/user_share.php';
  * - den, der har rutens eller gruppens delingsnøgle (&share=),
  * - den, der har åbnet ejerens "Del alle mine ruter"-link (app/user_share.php),
  * - og for en etape: den, der har åbnet gruppens delingslink.
+ * - den, der har åbnet delingslinket til en kategori, ruten har
+ *   (app/category_share.php).
  *
  * Gruppens nøgle gemmes i sessionen, når gruppesiden åbnes med den
  * (group_share_remember()), så etaperne kan åbnes fra gruppesiden uden
@@ -107,7 +110,8 @@ function route_viewer_access(PDO $pdo, array $route, ?int $viewerId, string $sha
         return ['ok' => true, 'by_token' => true];
     }
     $ok = user_share_grants($pdo, (int) $route['user_id'])
-        || ($route['group_id'] !== null && group_share_grants($pdo, (int) $route['group_id']));
+        || ($route['group_id'] !== null && group_share_grants($pdo, (int) $route['group_id']))
+        || (isset($route['id']) && category_share_grants_route($pdo, (int) $route['id']));
 
     return ['ok' => $ok, 'by_token' => false];
 }

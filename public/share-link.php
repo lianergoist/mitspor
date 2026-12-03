@@ -26,7 +26,8 @@ if (!csrf_validate($_POST['csrf_token'] ?? null)) {
 }
 
 // Opret, udskift eller slet det delbare link til en rute/et spor
-// (route_id) eller en gruppe (group_id). Se app/access.php.
+// (route_id), en gruppe (group_id) eller en kategori (category_id, se
+// app/category_share.php). Se app/access.php.
 //
 //   POST action=create      -> den eksisterende nøgle, ellers en ny
 //   POST action=regenerate  -> altid en ny (det gamle link stopper)
@@ -35,6 +36,7 @@ if (!csrf_validate($_POST['csrf_token'] ?? null)) {
 $userId = (int) $_SESSION['user_id'];
 $routePublicId = (string) ($_POST['route_id'] ?? '');
 $groupPublicId = (string) ($_POST['group_id'] ?? '');
+$categoryId = (int) ($_POST['category_id'] ?? 0);
 $action = (string) ($_POST['action'] ?? '');
 
 if (!in_array($action, ['create', 'regenerate', 'revoke'], true)) {
@@ -42,7 +44,16 @@ if (!in_array($action, ['create', 'regenerate', 'revoke'], true)) {
 }
 
 $pdo = get_db();
-if ($groupPublicId !== '') {
+if ($categoryId > 0) {
+    $table = 'route_categories';
+    $stmt = $pdo->prepare(
+        'SELECT id, share_token FROM route_categories
+         WHERE id = :id AND user_id = :user_id
+         LIMIT 1'
+    );
+    $stmt->execute(['id' => $categoryId, 'user_id' => $userId]);
+    $notFound = 'Kategorien blev ikke fundet, eller tilhører dig ikke.';
+} elseif ($groupPublicId !== '') {
     $table = 'route_groups';
     $stmt = $pdo->prepare(
         'SELECT id, public_id, share_token FROM route_groups
@@ -67,10 +78,13 @@ if (!$row) {
     json_fail_share([$notFound], 404);
 }
 
-// $table er en af to faste værdier ovenfor, aldrig brugerinput.
+// $table er en af tre faste værdier ovenfor, aldrig brugerinput.
 // Delingsbilledet hører til nøglen: slet det, når nøglen slettes eller
 // udskiftes. Det laves igen, når det nye link åbnes.
 $dropImages = static function () use ($pdo, $table, $row): void {
+    if ($table === 'route_categories') {
+        return; // kategorier har intet delingsbillede
+    }
     if ($table === 'route_groups') {
         og_refresh_group($pdo, (string) $row['public_id']);
     } else {

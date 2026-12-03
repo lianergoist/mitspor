@@ -3,6 +3,8 @@
    statistik-data.php én gang og filtrerer, regner og tegner her:
    nøgletal, en graf (SVG) og en sorterbar tabel over turene.
    Filtrene gemmes i adressen (history.replaceState).
+   En delt kategori (statistik.php?del=<nøgle>) vises på samme måde, men
+   uden kategorivalg, og ejeren kan dele en kategori herfra.
 ------------------------------------------------------------------- */
 (function () {
     "use strict";
@@ -13,6 +15,7 @@
     var UDEN_KATEGORI = "\u0000uden"; // intern værdi for "Uden kategori"
 
     var data = null;           // svaret fra statistik-data.php
+    var DEL = document.querySelector("main.stat-side").getAttribute("data-del") || ""; // delt kategori
     var activityNames = {};
     var state = {
         kat: [],               // valgte kategorier (tom = alle)
@@ -77,7 +80,8 @@
     }
     function skrivAdresse() {
         var q = new URLSearchParams();
-        if (state.kat.length) q.set("kat", state.kat.map(function (k) { return k === UDEN_KATEGORI ? "-" : k; }).join("|"));
+        if (DEL) q.set("del", DEL);
+        if (state.kat.length && !DEL) q.set("kat", state.kat.map(function (k) { return k === UDEN_KATEGORI ? "-" : k; }).join("|"));
         if (state.akt) q.set("akt", state.akt);
         if (state.type !== "spor") q.set("type", state.type);
         if (state.periode !== "12m") q.set("periode", state.periode);
@@ -131,6 +135,7 @@
     // ---------- Filtrene ----------
     function byggKategorier() {
         var box = $("stat-kategorier");
+        if (!box) { state.kat = []; return; } // delt visning: ingen kategorivalg
         box.innerHTML = "";
         var valg = [{ v: "", navn: "Alle" }].concat(
             data.categories.map(function (c) { return { v: c, navn: c }; }),
@@ -144,6 +149,14 @@
             b.className = "stat-chip";
             b.textContent = o.navn;
             b.dataset.kat = o.v;
+            var info = data.category_info[o.v];
+            if (info && info.shared) {
+                var delt = document.createElement("span");
+                delt.className = "stat-chip-delt";
+                delt.textContent = " · delt";
+                b.appendChild(delt);
+                b.title = "Kategorien er delt med et link";
+            }
             b.addEventListener("click", function () {
                 if (o.v === "") {
                     state.kat = [];
@@ -165,10 +178,41 @@
         opdaterChips();
     }
     function opdaterChips() {
+        opdaterDelKnap();
         document.querySelectorAll("#stat-kategorier .stat-chip").forEach(function (b) {
             var v = b.dataset.kat;
             var on = v === "" ? state.kat.length === 0 : state.kat.indexOf(v) !== -1;
             b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+    }
+
+    // "Del kategori": kun når netop én rigtig kategori er valgt.
+    function valgtKategori() {
+        if (state.kat.length !== 1 || state.kat[0] === UDEN_KATEGORI) return null;
+        var info = data.category_info[state.kat[0]];
+        return info ? { navn: state.kat[0], id: info.id, delt: info.shared } : null;
+    }
+    function opdaterDelKnap() {
+        var btn = $("stat-del-kategori");
+        if (!btn) return;
+        var k = valgtKategori();
+        btn.hidden = !k || !window.MitSporDelLink;
+        if (k) btn.textContent = k.delt ? "Vis link til " + k.navn : "Del " + k.navn;
+    }
+    function bindDeling() {
+        var btn = $("stat-del-kategori");
+        if (!btn) return;
+        btn.addEventListener("click", function () {
+            var k = valgtKategori();
+            if (k) window.MitSporDelLink.aabn(String(k.id), k.navn, "kategori");
+        });
+        // Del-link-dialogen melder, når et link er lavet eller slettet.
+        document.addEventListener("mitspor:del-link", function (ev) {
+            if (ev.detail.type !== "kategori") return;
+            Object.keys(data.category_info).forEach(function (navn) {
+                if (String(data.category_info[navn].id) === ev.detail.id) data.category_info[navn].shared = ev.detail.shared;
+            });
+            byggKategorier();
         });
     }
 
@@ -578,7 +622,7 @@
             akt.className = "stat-aktivitet";
             akt.textContent = activityNames[t.activity] || "";
             ct.appendChild(akt);
-            r.insertCell().textContent = t.categories.join(", ");
+            if (!DEL) r.insertCell().textContent = t.categories.join(", ");
             var tid = turTid(t), f = turFart(t);
             [km(t.distance), tid !== null ? varighed(tid) : "–", f !== null ? (state.data === "pace" ? tempo(f) : fart(f)) : "–", nf0.format(t.elevation) + " m"]
                 .forEach(function (txt) {
@@ -597,7 +641,9 @@
         var harTure = ture.length > 0;
         $("stat-tal").hidden = $("stat-graf-kort").hidden = $("stat-ture").hidden = !harTure;
         if (!data.trips.length) {
-            besked.textContent = "Du har ingen ruter eller spor endnu. Upload et spor i kontrolpanelet, så kommer statistikken her.";
+            besked.textContent = DEL
+                ? "Der er ingen ture i kategorien endnu."
+                : "Du har ingen ruter eller spor endnu. Upload et spor i kontrolpanelet, så kommer statistikken her.";
         } else if (!harTure) {
             besked.textContent = "Ingen ture passer til filtrene. Prøv en længere periode eller andre kategorier.";
         } else {
@@ -611,7 +657,7 @@
     }
 
     laesAdresse();
-    fetch("/statistik-data.php", { credentials: "same-origin" })
+    fetch("/statistik-data.php" + (DEL ? "?del=" + encodeURIComponent(DEL) : ""), { credentials: "same-origin" })
         .then(function (res) { return res.json(); })
         .then(function (svar) {
             if (!svar.success) throw new Error();
@@ -619,6 +665,7 @@
             byggKategorier();
             byggAktiviteter();
             bindFiltre();
+            bindDeling();
             opdater();
             // Grafen tegnes igen, når bredden ændres (fx telefon drejes).
             var bredde = $("stat-graf").clientWidth;

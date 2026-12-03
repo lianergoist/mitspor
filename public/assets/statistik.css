@@ -99,6 +99,24 @@
     border-color: var(--primary-dark);
     color: var(--on-primary);
 }
+.stat-chip-delt {
+    font-size: 12px;
+    opacity: 0.75;
+}
+.stat-kat-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 34px;
+}
+.stat-del-btn {
+    padding: 6px 12px;
+}
+.stat-delt-af {
+    margin: -8px 0 14px;
+    color: var(--text-muted);
+}
 .stat-tip {
     font-size: 13px;
     color: var(--text-muted);

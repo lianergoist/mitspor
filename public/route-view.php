@@ -1800,7 +1800,7 @@ if ($hasValidShareToken) {
 
 <script src="assets/topbar-menu.js?v=1"></script>
 <?php if ($canShareLink): ?>
-<script src="assets/del-link.js?v=2"></script>
+<script src="assets/del-link.js?v=3"></script>
 <script>
     document.getElementById('btn-open-share-link').addEventListener('click', function () {
         MitSporDelLink.aabn(<?= json_encode($route['public_id']) ?>, <?= json_encode($route['title'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>);

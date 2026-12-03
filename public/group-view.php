@@ -166,7 +166,7 @@ $palette = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#0891b2', '#
 
 <?php if ($isOwner): ?>
 <?= share_link_dialog() ?>
-<script src="assets/del-link.js?v=2"></script>
+<script src="assets/del-link.js?v=3"></script>
 <?php endif; ?>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script>

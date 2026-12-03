@@ -11,7 +11,8 @@ declare(strict_types=1);
  *  - CATEGORY_SUGGESTIONS vises som forslag, men oprettes først i
  *    databasen, når brugeren giver en rute kategorien.
  *  - En kategori uden ruter slettes, når kategorierne gemmes, så
- *    stavefejl ikke bliver liggende.
+ *    stavefejl ikke bliver liggende. Har den et delingslink
+ *    (share_token), beholdes den, så linket ikke holder op med at virke.
  *
  * Funktionerne tager et bruger-id; kalderen har tjekket, at ruten
  * tilhører brugeren.
@@ -162,13 +163,13 @@ function category_remove_route(PDO $pdo, int $routeId): void
 }
 
 /**
- * Sletter brugerens kategorier, som ingen ruter har.
+ * Sletter brugerens kategorier, som ingen ruter og intet delingslink har.
  */
 function category_delete_unused(PDO $pdo, int $userId): void
 {
     $pdo->prepare(
         'DELETE c FROM route_categories c
          LEFT JOIN route_category_links l ON l.category_id = c.id
-         WHERE c.user_id = :uid AND l.route_id IS NULL'
+         WHERE c.user_id = :uid AND l.route_id IS NULL AND c.share_token IS NULL'
     )->execute(['uid' => $userId]);
 }
