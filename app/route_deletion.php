@@ -72,6 +72,7 @@ function delete_route(PDO $pdo, array $route, int $requestedByUserId): void
                 original_gpx_file_path = NULL,
                 group_id = NULL, group_position = NULL,
                 start_lat = NULL, start_lon = NULL,
+                started_at = NULL, duration_seconds = NULL, moving_seconds = NULL, moving_distance_meters = NULL,
                 min_lat = NULL, max_lat = NULL, min_lon = NULL, max_lon = NULL,
                 centroid = ST_GeomFromText('POINT(0 0)', 4326)
              WHERE id = :id"

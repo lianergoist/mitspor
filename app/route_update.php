@@ -84,6 +84,7 @@ function update_route(
         $startLat        = $existingRoute['start_lat'];
         $startLon        = $existingRoute['start_lon'];
         $centroidWkt     = null; // uændret — røres ikke i UPDATE-forespørgslen
+        $timeStats       = null; // turens tider (statistik) er også uændrede
     } else {
         // --- Selve ruten erstattes — fuld revalidering ---
         $parsed = gpx_validate_and_parse($gpxContent);
@@ -136,6 +137,7 @@ function update_route(
         $startLat       = $stats['start_lat'];
         $startLon       = $stats['start_lon'];
         $centroidWkt    = sprintf('POINT(%F %F)', $stats['centroid_lon'], $stats['centroid_lat']);
+        $timeStats      = array_intersect_key($stats, array_flip(['started_at', 'duration_seconds', 'moving_seconds', 'moving_distance_meters']));
     }
 
     $storageSizeDelta = ($sizeBytes + ($newOriginalStored['size_bytes'] ?? 0)) - (int) $existingRoute['file_size_bytes'];
@@ -165,8 +167,12 @@ function update_route(
                     max_lon = :max_lon,
                     start_lat = :start_lat,
                     start_lon = :start_lon,
-                    centroid = $centroidExpr
-                WHERE id = :id";
+                    centroid = $centroidExpr"
+                . ($timeStats !== null
+                    ? ', started_at = :started_at, duration_seconds = :duration_seconds,
+                       moving_seconds = :moving_seconds, moving_distance_meters = :moving_distance_meters'
+                    : '')
+                . ' WHERE id = :id';
 
         $stmt = $pdo->prepare($sql);
         $params = [
@@ -193,6 +199,9 @@ function update_route(
         ];
         if ($centroidWkt !== null) {
             $params['centroid_wkt'] = $centroidWkt;
+        }
+        if ($timeStats !== null) {
+            $params += $timeStats;
         }
         $stmt->execute($params);
 

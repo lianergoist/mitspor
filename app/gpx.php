@@ -287,6 +287,68 @@ function gpx_compute_stats(array $points): array
         'start_lat'              => $points[0]['lat'],
         'start_lon'              => $points[0]['lon'],
         'has_time_data'          => $hasTimeData,
+    ] + gpx_compute_time_stats($points);
+}
+
+/**
+ * Hastighed (m/s), over hvilken et stykke mellem to punkter tæller som
+ * "i bevægelse". Samme værdi som MOVING_MIN_SPEED på rutesiden.
+ */
+const GPX_MOVING_MIN_SPEED = 0.5;
+
+/**
+ * Turens tider til statistikken, regnet som på rutesiden:
+ *  - started_at: første tidsstempel (UTC, 'Y-m-d H:i:s')
+ *  - duration_seconds: fra første til sidste tidsstempel
+ *  - moving_seconds / moving_distance_meters: kun stykker over
+ *    GPX_MOVING_MIN_SPEED; et skift mellem spor/segmenter tæller ikke
+ * Alle er null, hvis filen ikke har (brugbare) tidsstempler.
+ *
+ * @return array{started_at: ?string, duration_seconds: ?int, moving_seconds: ?int, moving_distance_meters: ?int}
+ */
+function gpx_compute_time_stats(array $points): array
+{
+    $first = null;
+    $last = null;
+    $moving = 0.0;
+    $movingDist = 0.0;
+    $cumDist = 0.0;      // afstand fra start, uden spring mellem segmenter
+    $prevPoint = null;
+    $lastTime = null;    // sidste punkt med tidsstempel
+    $lastTimeDist = 0.0;
+
+    foreach ($points as $point) {
+        if ($prevPoint !== null && empty($point['seg_start'])) {
+            $cumDist += gpx_haversine_meters($prevPoint['lat'], $prevPoint['lon'], $point['lat'], $point['lon']);
+        }
+        $prevPoint = $point;
+
+        $t = $point['time_epoch'];
+        if ($t === null) {
+            continue;
+        }
+        if ($lastTime !== null) {
+            $dt = $t - $lastTime;
+            $d = $cumDist - $lastTimeDist;
+            if ($dt > 0 && $d / $dt >= GPX_MOVING_MIN_SPEED) {
+                $moving += $dt;
+                $movingDist += $d;
+            }
+        }
+        $first ??= $t;
+        $last = $t;
+        $lastTime = $t;
+        $lastTimeDist = $cumDist;
+    }
+
+    if ($first === null || $last <= $first) {
+        return ['started_at' => null, 'duration_seconds' => null, 'moving_seconds' => null, 'moving_distance_meters' => null];
+    }
+    return [
+        'started_at'             => gmdate('Y-m-d H:i:s', (int) $first),
+        'duration_seconds'       => (int) round($last - $first),
+        'moving_seconds'         => (int) round($moving),
+        'moving_distance_meters' => (int) round($movingDist),
     ];
 }
 

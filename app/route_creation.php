@@ -110,10 +110,12 @@ function create_route(
             'INSERT INTO routes
                 (public_id, client_upload_id, user_id, activity_type_id, route_type, has_time_data, enabled_data_fields, enabled_functions, title, description, gpx_file_path, original_gpx_file_path, file_size_bytes,
                  distance_meters, elevation_gain_meters, elevation_loss_meters,
+                 started_at, duration_seconds, moving_seconds, moving_distance_meters,
                  min_lat, max_lat, min_lon, max_lon, start_lat, start_lon, centroid)
              VALUES
                 (:public_id, :client_upload_id, :user_id, :activity_type_id, :route_type, :has_time_data, :enabled_data_fields, :enabled_functions, :title, :description, :gpx_file_path, :original_gpx_file_path, :file_size_bytes,
                  :distance_meters, :elevation_gain_meters, :elevation_loss_meters,
+                 :started_at, :duration_seconds, :moving_seconds, :moving_distance_meters,
                  :min_lat, :max_lat, :min_lon, :max_lon, :start_lat, :start_lon, ST_GeomFromText(:centroid_wkt, 4326))'
         );
         $stmt->execute([
@@ -133,6 +135,10 @@ function create_route(
             'distance_meters'        => $stats['distance_meters'],
             'elevation_gain_meters'  => $stats['elevation_gain_meters'],
             'elevation_loss_meters'  => $stats['elevation_loss_meters'],
+            'started_at'             => $stats['started_at'],
+            'duration_seconds'       => $stats['duration_seconds'],
+            'moving_seconds'         => $stats['moving_seconds'],
+            'moving_distance_meters' => $stats['moving_distance_meters'],
             'min_lat'                => $stats['min_lat'],
             'max_lat'                => $stats['max_lat'],
             'min_lon'                => $stats['min_lon'],

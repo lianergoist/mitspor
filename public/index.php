@@ -117,6 +117,11 @@ $h = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
             <span class="hjem-titel">Tegn ny rute</span>
             <span class="hjem-tekst">Klik ruten ind på kortet i editoren, og gem den.</span>
         </a>
+        <a href="/statistik.php" class="hjem-kort">
+            <svg class="hjem-ikon tb-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3v18h18"/><path d="M8 17v-5"/><path d="M13 17V8"/><path d="M18 17v-8"/></svg>
+            <span class="hjem-titel">Statistik</span>
+            <span class="hjem-tekst">Kilometer, tid og hastighed på dine ture, fordelt på kategorier.</span>
+        </a>
     </nav>
 </main>
 
