@@ -132,15 +132,6 @@ fieldset.stat-filter legend {
     padding: 0;
     margin-bottom: 5px;
 }
-.stat-hurtig {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
-.stat-hurtig .stat-chip {
-    padding: 7px 11px;
-    font-size: 13px;
-}
 .stat-handlinger {
     display: flex;
     flex-wrap: wrap;

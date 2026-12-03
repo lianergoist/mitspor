@@ -55,9 +55,6 @@
         var d = new Date(ts);
         return d.getDate() + ". " + MAANEDER[d.getMonth()] + " " + d.getFullYear();
     }
-    function isoDag(d) {
-        return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-    }
 
     // ---------- Tid og hastighed for én tur ----------
     // "samlet" er hele turen med pauser; ellers kun tiden i bevægelse.
@@ -86,9 +83,7 @@
         var fra = q.get("fra") || "", til = q.get("til") || "";
         if (DATO_RE.test(fra)) state.fra = fra;
         if (DATO_RE.test(til)) state.til = til;
-        // Uden datoer i adressen: Statistik viser de seneste 12 måneder,
-        // "Del spor og ruter" hele perioden. alt=1 betyder hele perioden.
-        if (!state.fra && !state.til && !q.has("alt") && !DEL_VISNING && !DEL) saetPeriode("12m");
+        // Uden datoer vises hele perioden.
     }
     function skrivAdresse() {
         var q = new URLSearchParams();
@@ -100,7 +95,6 @@
             if (state.type !== (DEL_VISNING ? "alle" : "spor")) q.set("type", state.type);
             if (state.fra) q.set("fra", state.fra);
             if (state.til) q.set("til", state.til);
-            if (!state.fra && !state.til && !DEL_VISNING) q.set("alt", "1");
             if (state.stat !== !DEL_VISNING) q.set("vis", state.stat ? "1" : "0");
         }
         if (state.data !== "distance") q.set("data", state.data);
@@ -110,21 +104,6 @@
     }
 
     // ---------- Periode ----------
-    // Hurtigvalgene udfylder fra og til.
-    function hurtigDatoer(navn) {
-        var nu = new Date();
-        switch (navn) {
-            case "12m": return [isoDag(new Date(nu.getFullYear(), nu.getMonth() - 11, 1)), ""];
-            case "aar": return [isoDag(new Date(nu.getFullYear(), 0, 1)), ""];
-            case "sidste-aar": return [isoDag(new Date(nu.getFullYear() - 1, 0, 1)), isoDag(new Date(nu.getFullYear() - 1, 11, 31))];
-            default: return ["", ""];
-        }
-    }
-    function saetPeriode(navn) {
-        var d = hurtigDatoer(navn);
-        state.fra = d[0];
-        state.til = d[1];
-    }
     // Giver [fra, til) i ms; -Infinity/Infinity, hvor der ingen dato er.
     function periodeGraenser() {
         return [
@@ -216,13 +195,6 @@
         byggTjekbokse(box, valg, state.akt, null);
     }
 
-    function opdaterHurtigvalg() {
-        document.querySelectorAll("#stat-hurtig [data-periode]").forEach(function (b) {
-            var d = hurtigDatoer(b.dataset.periode);
-            b.setAttribute("aria-pressed", d[0] === state.fra && d[1] === state.til ? "true" : "false");
-        });
-    }
-
     function bindFiltre() {
         if (!DEL) {
             var type = $("stat-type");
@@ -234,14 +206,6 @@
                 inp.value = state[k];
                 inp.addEventListener("change", function () {
                     state[k] = DATO_RE.test(inp.value) ? inp.value : "";
-                    opdater(true);
-                });
-            });
-            document.querySelectorAll("#stat-hurtig [data-periode]").forEach(function (b) {
-                b.addEventListener("click", function () {
-                    saetPeriode(b.dataset.periode);
-                    $("stat-fra").value = state.fra;
-                    $("stat-til").value = state.til;
                     opdater(true);
                 });
             });
@@ -924,7 +888,6 @@
     // filtreAendret = false: kun graf/statistik er ændret, så kortet bliver.
     function opdater(filtreAendret) {
         skrivAdresse();
-        opdaterHurtigvalg();
         var ture = filtreredeTure();
         var besked = $("stat-besked");
         var harTure = ture.length > 0;

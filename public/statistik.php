@@ -76,7 +76,7 @@ if ($shared !== null) {
     <script src="/assets/tema.js?v=3"></script>
     <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
     <link rel="stylesheet" href="/assets/style.css?v=43">
-    <link rel="stylesheet" href="/assets/statistik.css?v=6">
+    <link rel="stylesheet" href="/assets/statistik.css?v=7">
 </head>
 <body>
 
@@ -123,14 +123,6 @@ if ($shared !== null) {
         </fieldset>
         <div class="stat-filter-raekke">
             <label class="stat-filter">
-                <span class="stat-filter-navn">Type</span>
-                <select id="stat-type">
-                    <option value="spor">Spor (optagede ture)</option>
-                    <option value="rute">Ruter (planlagte)</option>
-                    <option value="alle">Spor og ruter</option>
-                </select>
-            </label>
-            <label class="stat-filter">
                 <span class="stat-filter-navn">Fra</span>
                 <input type="date" id="stat-fra">
             </label>
@@ -138,15 +130,14 @@ if ($shared !== null) {
                 <span class="stat-filter-navn">Til</span>
                 <input type="date" id="stat-til">
             </label>
-            <div class="stat-filter">
-                <span class="stat-filter-navn" id="stat-hurtig-navn">Hurtigvalg</span>
-                <div class="stat-hurtig" id="stat-hurtig" role="group" aria-labelledby="stat-hurtig-navn">
-                    <button type="button" class="stat-chip" data-periode="12m">Seneste 12 mdr.</button>
-                    <button type="button" class="stat-chip" data-periode="aar">I år</button>
-                    <button type="button" class="stat-chip" data-periode="sidste-aar">Sidste år</button>
-                    <button type="button" class="stat-chip" data-periode="alt">Hele perioden</button>
-                </div>
-            </div>
+            <label class="stat-filter">
+                <span class="stat-filter-navn">Type</span>
+                <select id="stat-type">
+                    <option value="spor">Spor (optagede ture)</option>
+                    <option value="rute">Ruter (planlagte)</option>
+                    <option value="alle">Spor og ruter</option>
+                </select>
+            </label>
         </div>
         <div class="stat-handlinger">
             <label class="stat-vis-statistik">
@@ -263,6 +254,6 @@ if ($shared !== null) {
 <script src="/vendor/leaflet/leaflet.js"></script>
 <script>window.MITSPOR_TILE_MAX_ZOOM = <?= (int) TILE_MAX_ZOOM ?>;</script>
 <script src="/assets/topbar-menu.js?v=1"></script>
-<script src="/assets/statistik.js?v=6"></script>
+<script src="/assets/statistik.js?v=7"></script>
 </body>
 </html>
