@@ -41,7 +41,7 @@ $activityTypes = $pdo->query(
 )->fetchAll();
 
 $stmt = $pdo->prepare(
-    "SELECT r.public_id, r.title, r.route_type, r.created_at, r.original_gpx_file_path, r.share_token,
+    "SELECT r.public_id, r.title, r.route_type, r.created_at, r.started_at, r.original_gpx_file_path, r.share_token,
             r.group_id, r.group_position, g.public_id AS group_public_id, g.title AS group_title,
             r.distance_meters, r.has_time_data, a.name_da AS activity_name,
             COALESCE(r.marker_icon, a.icon_filename) AS activity_icon, r.marker_icon, a.icon_filename AS activity_marker, r.activity_type_id
@@ -49,7 +49,7 @@ $stmt = $pdo->prepare(
      LEFT JOIN route_groups g ON g.id = r.group_id
      LEFT JOIN activity_types a ON a.id = r.activity_type_id
      WHERE r.user_id = :user_id AND r.status = 'active'
-     ORDER BY r.created_at DESC, r.id DESC"
+     ORDER BY CASE WHEN r.route_type = 'spor' THEN COALESCE(r.started_at, r.created_at) ELSE r.created_at END DESC, r.id DESC"
 );
 $stmt->execute(['user_id' => $userId]);
 $routes = $stmt->fetchAll();
@@ -309,9 +309,19 @@ function dash_route_summary(array $route): string
     return implode(' · ', $parts);
 }
 
-// $order er rutens plads i den samlede liste (nyeste først). Spor og ruter
+// $order er rutens plads i den samlede liste (nyeste først: spor efter hvornår
+// turen foregik, dvs. første tidsstempel i GPX'en, ellers uploaddatoen; ruter
+// efter hvornår de blev oprettet). Spor og ruter
 // står i hver sin fane, så "Gruppér valgte" bruger $order til at lægge de
 // valgte etaper i rækkefølge (ældste først), uanset hvilken fane de er valgt i.
+/** Turens dato i dansk tid ud fra routes.started_at (UTC). */
+function dash_trip_date(string $startedAtUtc): string
+{
+    return (new DateTimeImmutable($startedAtUtc, new DateTimeZone('UTC')))
+        ->setTimezone(new DateTimeZone('Europe/Copenhagen'))
+        ->format('d.m.Y');
+}
+
 function render_route_item(array $route, int $order): void
 {
     $key = 'route:' . $route['public_id'];
@@ -338,6 +348,9 @@ function render_route_detail(array $route): void
         <h2><?= dash_h($title) ?></h2>
         <p class="detail-summary"><?= dash_h(dash_route_summary($route)) ?></p>
         <p class="detail-meta">
+            <?php if ($route['route_type'] === 'spor' && $route['started_at'] !== null): ?>
+            Optaget <?= dash_h(dash_trip_date((string) $route['started_at'])) ?> &middot;
+            <?php endif; ?>
             Oprettet <?= dash_h(date('d.m.Y', strtotime((string) $route['created_at']))) ?>
             <?php if ($route['group_id'] !== null): ?>
                 &middot; etape <?= (int) $route['group_position'] ?> i
