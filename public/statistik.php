@@ -87,7 +87,6 @@ if ($shared !== null) {
     <div class="topbar-actions">
         <?= topbar_menu($loggedIn ? [
             ['form' => '/logout.php', 'label' => 'Log ud'],
-            ['href' => '/statistik.php', 'label' => 'Min statistik'],
             ['href' => '/dashboard.php', 'label' => 'Kontrolpanel'],
         ] : []) ?>
     </div>
