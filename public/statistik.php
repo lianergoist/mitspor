@@ -34,7 +34,7 @@ if ($user === null) {
     <title>Statistik – MitSpor</title>
     <script src="/assets/tema.js?v=3"></script>
     <link rel="stylesheet" href="/assets/style.css?v=43">
-    <link rel="stylesheet" href="/assets/statistik.css?v=1">
+    <link rel="stylesheet" href="/assets/statistik.css?v=3">
 </head>
 <body>
 
@@ -162,6 +162,6 @@ if ($user === null) {
 </main>
 
 <script src="/assets/topbar-menu.js?v=1"></script>
-<script src="/assets/statistik.js?v=1"></script>
+<script src="/assets/statistik.js?v=3"></script>
 </body>
 </html>

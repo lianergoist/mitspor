@@ -357,8 +357,18 @@
         for (var v = 0; v <= top + skridt / 2; v += skridt) trin.push(v);
         return { top: top, trin: trin };
     }
+    var minutAksen = false;
+    // Akse i minutter med trin, der passer til ur-tid (5, 10, 15, 30 min ...).
+    function minutAkse(maxTimer) {
+        var maxMin = maxTimer * 60, skridt = 1;
+        [1, 2, 5, 10, 15, 20, 30].some(function (k) { skridt = k; return maxMin / k <= 5; });
+        var top = Math.max(skridt, Math.ceil(maxMin / skridt) * skridt), trin = [];
+        for (var v = 0; v <= top; v += skridt) trin.push(v / 60);
+        return { top: top / 60, trin: trin };
+    }
     function akseTal(v) {
-        if (state.data === "moving") return nf0.format(v) + " t";
+        // Tid: minutter, når aksen er kort, ellers timer.
+        if (state.data === "moving") return minutAksen ? nf0.format(v * 60) + " m" : (Math.round(v) === v ? nf0.format(v) : nf1.format(v)) + " t";
         if (state.data === "pace") return tempo(1000 / (v * 60)).replace(" min/km", "");
         return v >= 1000 ? nf0.format(v) : (Math.round(v) === v ? nf0.format(v) : nf1.format(v));
     }
@@ -377,7 +387,7 @@
         var punkter = grafPunkter(ture);
         var box = $("stat-graf");
         box.innerHTML = "";
-        var titel = maal.navn + (maal.sum && state.data !== "count" ? " i alt" : "") + " " + $("stat-pr").selectedOptions[0].textContent;
+        var titel = maal.navn + (maal.sum && state.data !== "count" && state.pr !== "tur" ? " i alt" : "") + " " + $("stat-pr").selectedOptions[0].textContent;
         if (state.data === "moving" || !maal.sum) titel += state.fart === "samlet" ? " (samlet tid)" : " (i bevægelse)";
         $("stat-graf-titel").textContent = titel;
 
@@ -395,7 +405,9 @@
         var m = { t: 12, r: 12, b: 42, l: state.data === "pace" ? 46 : 44 };
         var w = B - m.l - m.r, h = H - m.t - m.b;
         var max = Math.max.apply(null, medVaerdi.map(function (p) { return p.vaerdi; }));
-        var akse = aksetrin(max);
+        // Tid regnes i minutter på aksen, når den er kort (pæne trin på 15/30 min).
+        var akse = state.data === "moving" && max <= 2 ? minutAkse(max) : aksetrin(max);
+        minutAksen = state.data === "moving" && max <= 2;
         var y = function (v) { return m.t + h - (v / akse.top) * h; };
         var svg = el("svg", { viewBox: "0 0 " + B + " " + H, width: B, height: H, role: "img", "aria-label": titel, "class": "stat-svg" }, box);
 
@@ -430,14 +442,19 @@
         if (state.pr === "tur") {
             // Punkter på en tidsakse.
             var g = periodeGraenser();
-            var t0 = g && isFinite(g[0]) ? g[0] : punkter[0].ts;
+            // Uden fast start begynder aksen den 1. i den første tur måned.
+            var t0 = g && isFinite(g[0]) ? g[0] : periodeStart(punkter[0].ts, "maaned").getTime();
             var t1 = g && isFinite(g[1]) ? Math.min(g[1], Date.now()) : punkter[punkter.length - 1].ts;
             if (t1 <= t0) { t0 -= DAG; t1 += DAG; }
             var x = function (ts) { return m.l + 6 + (ts - t0) / (t1 - t0) * (w - 12); };
             // Månedsstreger på x-aksen (eller år ved lange perioder).
             var aarVis = (t1 - t0) > 3 * 365 * DAG;
+            // Kun hver n'te måned, så etiketterne ikke rammer hinanden (mindst 34 px).
+            var mdrBred = (w - 12) / ((t1 - t0) / (30.44 * DAG));
+            var hverMd = aarVis ? 1 : [1, 2, 3, 6, 12].filter(function (k) { return k * mdrBred >= 34; })[0] || 12;
             for (var d = periodeStart(t0, aarVis ? "aar" : "maaned"); d.getTime() <= t1; d = naestePeriode(d, aarVis ? "aar" : "maaned")) {
                 if (d.getTime() < t0) continue;
+                if (!aarVis && d.getMonth() % hverMd !== 0) continue;
                 var tx = x(d.getTime());
                 el("line", { x1: tx, x2: tx, y1: m.t + h, y2: m.t + h + 4, "class": "stat-akse" }, svg);
                 var lt = el("text", { x: tx, y: m.t + h + 17, "text-anchor": "middle", "class": "stat-aksetekst" }, svg);

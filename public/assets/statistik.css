@@ -1,5 +1,28 @@
 /* Statistiksiden (statistik.php, assets/statistik.js). */
 
+/* Topbaren som kontrolpanelets (style.css, #dashboard-topbar). */
+#statistik-topbar {
+    padding: 9px 20px;
+    position: relative;
+    z-index: 1000;
+}
+#statistik-topbar .btn {
+    padding: 9px 14px;
+    min-height: 40px;
+}
+#statistik-topbar .btn > svg {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 auto;
+    color: var(--primary);
+}
+@media (max-width: 800px) {
+    #statistik-topbar .btn:has(.tb-label) {
+        padding: 6px 12px;
+        justify-content: center;
+    }
+}
+
 .stat-side h1 {
     margin: 0 0 14px;
     font-size: 1.6rem;
@@ -28,6 +51,9 @@
     display: flex;
     flex-direction: column;
     gap: 5px;
+}
+.stat-filter[hidden] {
+    display: none;
 }
 .stat-filter-navn {
     font-size: 12px;
@@ -263,6 +289,9 @@
 .stat-tabel td:first-child {
     white-space: nowrap;
 }
+.stat-tabel td:nth-child(2) {
+    min-width: 130px;
+}
 .stat-uploaddato {
     color: var(--text-muted);
     font-style: italic;
@@ -283,6 +312,17 @@
     }
     .stat-filter-raekke select,
     .stat-filter-raekke input {
+        width: 100%;
+    }
+    .stat-graf-valg {
+        width: 100%;
+        flex-wrap: nowrap;
+    }
+    .stat-graf-valg label {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+    .stat-graf-valg select {
         width: 100%;
     }
 }
