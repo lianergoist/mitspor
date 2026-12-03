@@ -609,12 +609,13 @@ html {
 }
 
 /* ------------------------------ */
-/* Redigér metadata-dialog — matcher udseendet på kontrolpanelets */
-/* tilsvarende dialog (assets/style.css' .modal-dialog) */
+/* Editorens dialoger — samme bredde som kontrolpanelets (assets/style.css'
+   .modal-dialog): 340 px inkl. luft, og aldrig bredere end skærmen. */
 /* ------------------------------ */
 .modal-dialog {
-  max-width: 380px;
-  width: 90%;
+  box-sizing: border-box;
+  width: 340px;
+  max-width: 90vw;
   max-height: 85vh;
   overflow-y: auto;
   background: var(--surface);
@@ -632,17 +633,9 @@ html {
   margin: 0 0 14px;
   font-size: 18px;
 }
-/* Nogle dialoger (billeddialogen) skal kunne blive bredere end de
-   380px, der passer fint til metadata/waypoint-dialogerne. */
+/* Billeddialogerne skal være bredere (thumbnails og kommentarer). */
 .modal-dialog.images-dialog {
-  max-width: 480px;
-}
-/* Metadata-dialogen er lige så bred som kontrolpanelets (340 px inkl.
-   luft) og går ikke ud over skærmen på en mobil. */
-#edit-meta-dialog {
-  box-sizing: border-box;
-  width: 340px;
-  max-width: 90vw;
+  width: 528px;
 }
 .modal-close {
   position: absolute;
