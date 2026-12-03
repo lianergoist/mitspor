@@ -93,7 +93,8 @@ function category_normalize_names(mixed $names): array
         if (mb_strlen($name) > CATEGORY_NAME_MAX) {
             return ['names' => [], 'error' => 'Et kategorinavn må højst være ' . CATEGORY_NAME_MAX . ' tegn.'];
         }
-        $clean[mb_strtolower($name)] = $name;
+        // Den første stavemåde vinder.
+        $clean[mb_strtolower($name)] ??= $name;
     }
     if (count($clean) > CATEGORY_MAX_PER_ROUTE) {
         return ['names' => [], 'error' => 'En rute kan højst have ' . CATEGORY_MAX_PER_ROUTE . ' kategorier.'];
