@@ -67,7 +67,7 @@ $h = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 
     <script src="/assets/tema.js?v=3"></script>
     <link rel="stylesheet" href="/assets/style.css?v=44">
-    <link rel="stylesheet" href="/assets/forside.css?v=18">
+    <link rel="stylesheet" href="/assets/forside.css?v=20">
 </head>
 <body class="forside">
 
@@ -196,12 +196,33 @@ $h = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
                 <svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="7" height="7" rx="1"/><rect x="14" y="4" width="7" height="7" rx="1"/><rect x="3" y="15" width="7" height="5" rx="1"/><rect x="14" y="15" width="7" height="5" rx="1"/></svg>
                 <div><h3>Saml etaper i grupper</h3><p>En flerdagestur bliver til én tur med alle etaperne, og man kan bladre fra etape til etape.</p></div>
             </li>
+            <?php if (is_app_webview()): // uden for appen har appen sin egen sektion nedenfor ?>
             <li>
                 <svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
                 <div><h3>Optag og send live med appen</h3><p>Optag turen med MitSpor-appen på telefonen. Send den live, så familien kan følge med på kortet.</p></div>
             </li>
+            <?php endif; ?>
         </ul>
     </section>
+
+    <?php if (!is_app_webview()): ?>
+    <section class="forside-sektion forside-app" aria-labelledby="forside-app-titel">
+        <div class="forside-app-tekst">
+            <h2 id="forside-app-titel">Optag turen med appen</h2>
+            <p>Med MitSpor-appen optager du turen med telefonens GPS, også når skærmen er slukket, og også uden net. Turen gemmes undervejs og lægges op, når du er på nettet igen.</p>
+            <p>Du kan sende turen live, så familien kan følge med på kortet, og dele den med et link, når du er hjemme.</p>
+            <div class="forside-apps">
+                <a href="https://apps.apple.com/dk/app/mitspor/id6821337231"><img src="/grafik/app-store-da.svg" width="120" height="40" alt="Hent i App Store"></a>
+                <a href="https://play.google.com/store/apps/details?id=dk.mitspor.app"><img src="/grafik/google-play-da.png" width="135" height="40" alt="Hent i Google Play"></a>
+            </div>
+            <p class="forside-app-note">Gratis til iPhone, iPad og Android.</p>
+        </div>
+        <div class="forside-app-billeder">
+            <img src="/grafik/app-2-optag.jpg" width="480" height="960" alt="Appen under en optagelse med tid, afstand og puls og knapperne Indsæt waypoint, Pause og Stop og gem" decoding="async">
+            <img src="/grafik/app-4-del.jpg" width="480" height="960" alt="En tur i appen med dialogen Del link, hvor linket kan kopieres eller slettes" decoding="async">
+        </div>
+    </section>
+    <?php endif; ?>
 
     <section class="forside-sektion forside-gratis" aria-labelledby="forside-gratis-titel">
         <h2 id="forside-gratis-titel">Gratis, og dine data er dine</h2>

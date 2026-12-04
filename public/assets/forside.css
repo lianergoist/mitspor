@@ -632,3 +632,71 @@ html[data-tema="moerk"] .forside-main--intro .forside-knapper .btn-primary { bac
 }
 html[data-tema="moerk"] .hjem-ikon { color: var(--ms-vand-moerk); }
 .hjem-titel { font-weight: 650; }
+
+/* ---------- Appen (introsiden, ikke i appens WebView) ----------
+   En fjordblå flade i samme farve som baggrunden på butiksbillederne
+   (#0e3b5c), så skærmbillederne flyder sammen med fladen. */
+.forside-app {
+    display: grid;
+    gap: 24px;
+    padding: 26px 20px 0;
+    border-radius: 16px;
+    background: #0e3b5c;
+    color: #fff;
+    overflow: hidden;
+}
+.forside-main--intro .forside-app h2 {
+    color: #fff;
+}
+.forside-app p {
+    margin: 0 0 12px;
+    color: rgba(255, 255, 255, .85);
+}
+.forside-app .forside-apps {
+    margin: 18px 0 8px;
+}
+.forside-app .forside-apps a {
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .35);
+}
+.forside-app .forside-app-note {
+    font-size: .9rem;
+    color: rgba(255, 255, 255, .7);
+}
+/* To telefoner side om side; den anden står lidt lavere. Billederne er
+   beskåret forneden af fladen, så de ser ud til at stikke op. */
+.forside-app-billeder {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 14px;
+    max-height: 360px;
+    overflow: hidden;
+}
+.forside-app-billeder img {
+    display: block;
+    flex: 0 1 230px;
+    min-width: 0;
+    width: 100%;
+    height: auto;
+}
+.forside-app-billeder img + img {
+    margin-top: 36px;
+}
+
+@media (min-width: 800px) {
+    .forside-app {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: center;
+        gap: 32px;
+        padding: 0 0 0 36px;
+    }
+    .forside-app-tekst {
+        padding: 36px 0;
+    }
+    .forside-app-billeder {
+        align-self: stretch;
+        max-height: 480px;
+        padding-top: 28px;
+        justify-content: flex-start;
+    }
+}
