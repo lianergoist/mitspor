@@ -20,7 +20,7 @@ header('X-Robots-Tag: noindex');
     <meta name="robots" content="noindex">
     <title>Logget ud – MitSpor</title>
     <script src="/assets/tema.js?v=3"></script>
-    <link rel="stylesheet" href="/assets/style.css?v=43">
+    <link rel="stylesheet" href="/assets/style.css?v=44">
 </head>
 <body>
     <main class="container" style="text-align: center; padding-top: 48px;">

@@ -76,7 +76,7 @@ if ($rawToken !== '') {
     <meta name="robots" content="noindex, nofollow">
     <title>Bekræft e-mailskift</title>
     <script src="/assets/tema.js?v=3"></script>
-    <link rel="stylesheet" href="assets/style.css?v=43">
+    <link rel="stylesheet" href="assets/style.css?v=44">
 </head>
 <body>
 

@@ -1,3 +1,7 @@
+/* Farverne blev lettet i december 2026: lysere baggrund, hvide topbarer og
+   MitSpors egen blå (#1f6fa8) i stedet for standardblå. Gammel udgave: git
+   tag backup-foer-design-2026-12-04. */
+
 /* ---------------------------------------------------------------
    Foreløbigt, funktionelt stylesheet — til struktur, ikke det
    endelige visuelle design. Genbruges af dashboard, rutevisning og
@@ -5,40 +9,40 @@
 ------------------------------------------------------------------ */
 
 :root {
-    --bg: #f8fafc;
-    --bg-deep: #edf1f6;
+    --bg: #f6f9fb;
+    --bg-deep: #f3f6f9;
     --surface: #ffffff;
-    --border: #e2e8f0;
-    --text: #1e293b;
-    --text-muted: #64748b;
-    --primary: #2563eb;
-    --primary-dark: #1d4ed8;
+    --border: #e2e9ef;
+    --text: #1c2c3b;
+    --text-muted: #5e7084;
+    --primary: #1f6fa8;
+    --primary-dark: #175a8b;
     --danger: #dc2626;
     --danger-dark: #b91c1c;
     --success: #16a34a;
     --success-dark: #15803d;
-    --radius: 8px;
+    --radius: 10px;
     /* Topbarer/værktøjslinjer: lidt mørkere end hvid, så de skiller sig ud
        fra telefonens lyse statuslinje. Over sidens baggrund (--bg-deep)
        giver de 90 % ca. #f1f5f9 (samme farve som editorens værktøjslinje). */
-    --toolbar-bg: rgba(241, 245, 249, 0.9);
+    --toolbar-bg: rgba(255, 255, 255, 0.88);
 
     /* Farver, der skifter med mørkt tema (se html[data-tema="moerk"] nedenfor). */
-    --surface-2: #f1f5f9;          /* svag flade: knapper i scrubberen, hover i menuer */
-    --border-strong: #cbd5e1;
+    --surface-2: #eef3f7;          /* svag flade: knapper i scrubberen, hover i menuer */
+    --border-strong: #cdd8e1;
     --scroll-thumb: #94a3b8;
-    --card-bg: #fcfcfc;
-    --info-panel-bg: #fafbfc;
+    --card-bg: #ffffff;
+    --info-panel-bg: #fbfcfd;
     --overlay-bg: rgba(255, 255, 255, 0.92);  /* paneler oven på kortet */
     --overlay-bg-soft: rgba(255, 255, 255, 0.85);
-    --text-2: #334155;
+    --text-2: #34485b;
     --panel-bg: rgba(255, 255, 255, 0.97);    /* grafpanelet */
     --hover-tint: rgba(15, 23, 42, 0.04);
     --tint-1: rgba(30, 41, 59, 0.07);
     --tint-2: rgba(30, 41, 59, 0.13);
     --tint-3: rgba(30, 41, 59, 0.18);
-    --dialog-header-bg: #e2e8f0;
-    --dialog-header-border: #cbd5e1;
+    --dialog-header-bg: #eef3f7;
+    --dialog-header-border: #dce5ec;
     --danger-bg: #fee2e2;
     --danger-border: #fca5a5;
     --danger-text: #991b1b;
@@ -46,10 +50,10 @@
     --warn-border: #fed7aa;
     --warn-text: #7c2d12;
     --on-primary: #fff;            /* tekst på blå knapper */
-    --info-bg: #eff6ff;            /* lyseblå bokse */
-    --info-border: #bfdbfe;
-    --info-hover-border: #93c5fd;
-    --info-hover-bg: #f8fbff;
+    --info-bg: #ecf5fb;            /* lyseblå bokse */
+    --info-border: #c6dfef;
+    --info-hover-border: #8dbfe0;
+    --info-hover-bg: #f5fafd;
     --link: var(--primary);
     color-scheme: light;
 }
@@ -65,8 +69,8 @@ html[data-tema="moerk"] {
     --border: #334155;
     --text: #e2e8f0;
     --text-muted: #94a3b8;
-    --primary: #3b82f6;
-    --primary-dark: #2563eb;
+    --primary: #3d8fd0;
+    --primary-dark: #2f7bba;
     --danger: #f87171;
     --danger-dark: #ef4444;
     --success: #22c55e;
@@ -95,7 +99,7 @@ html[data-tema="moerk"] {
     --warn-text: #fed7aa;
     --info-bg: #172554;
     --info-border: #1e3a8a;
-    --info-hover-border: #3b82f6;
+    --info-hover-border: #3d8fd0;
     --info-hover-bg: #1e2a44;
     --link: #60a5fa;
     color-scheme: dark;
@@ -119,6 +123,7 @@ body {
     background: var(--bg-deep);
     color: var(--text);
     line-height: 1.5;
+    accent-color: var(--primary); /* afkrydsningsfelter i sidens blå */
 }
 
 a { color: var(--link); }
@@ -408,7 +413,7 @@ a:focus-visible > .back-arrow { outline: 2px solid var(--primary); outline-offse
 .tabs {
     display: flex;
     gap: 4px;
-    background: var(--bg-deep);
+    background: var(--surface-2);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     padding: 4px;
@@ -440,7 +445,7 @@ a:focus-visible > .back-arrow { outline: 2px solid var(--primary); outline-offse
     color: var(--text-muted);
 }
 .profil-fane:hover { color: var(--text); background: var(--hover-tint); }
-.profil-fane.active { color: #fff; background: var(--primary); }
+.profil-fane.active { color: var(--primary); background: var(--surface); box-shadow: 0 1px 2px rgba(15, 40, 70, 0.10), 0 0 0 1px var(--border); }
 .profil-panel[hidden] { display: none; }
 /* .modal-dialog label stabler ellers tekst og felt lodret. */
 .modal-dialog .tema-valg label {
@@ -461,8 +466,9 @@ a:focus-visible > .back-arrow { outline: 2px solid var(--primary); outline-offse
     color: var(--text-muted);
 }
 .tab-btn.active {
-    color: #fff;
-    background: var(--primary);
+    color: var(--primary);
+    background: var(--surface);
+    box-shadow: 0 1px 2px rgba(15, 40, 70, 0.10), 0 0 0 1px var(--border);
 }
 .tab-panel[hidden] { display: none; }
 
@@ -487,8 +493,9 @@ a:focus-visible > .back-arrow { outline: 2px solid var(--primary); outline-offse
 }
 .segmented-btn:hover { color: var(--text); background: var(--hover-tint); }
 .segmented-btn.active {
-    color: #fff;
-    background: var(--primary);
+    color: var(--primary);
+    background: var(--surface);
+    box-shadow: 0 1px 2px rgba(15, 40, 70, 0.10), 0 0 0 1px var(--border);
 }
 
 /* Handlingsknapper samlet i én ramme med samme størrelse og look som

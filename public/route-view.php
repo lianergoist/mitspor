@@ -224,7 +224,7 @@ if ($hasValidShareToken) {
 
     <script src="/assets/tema.js?v=3"></script>
     <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-    <link rel="stylesheet" href="assets/style.css?v=43">
+    <link rel="stylesheet" href="assets/style.css?v=44">
     <style>
         html, body { height: 100%; margin: 0; }
         /* Topbar + info-boks: .top-area ligger øverst over kortet, og info-boksen

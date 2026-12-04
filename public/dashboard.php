@@ -76,7 +76,7 @@ $liveEvents = live_events_for_dashboard($pdo, $userId);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mit kontrolpanel</title>
     <script src="/assets/tema.js?v=3"></script>
-    <link rel="stylesheet" href="assets/style.css?v=43">
+    <link rel="stylesheet" href="assets/style.css?v=44">
     <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
     <link rel="stylesheet" href="assets/dashboard.css?v=36">
 </head>

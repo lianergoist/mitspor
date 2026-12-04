@@ -66,8 +66,8 @@ $h = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
     <meta name="twitter:card" content="summary_large_image">
 
     <script src="/assets/tema.js?v=3"></script>
-    <link rel="stylesheet" href="/assets/style.css?v=43">
-    <link rel="stylesheet" href="/assets/forside.css?v=17">
+    <link rel="stylesheet" href="/assets/style.css?v=44">
+    <link rel="stylesheet" href="/assets/forside.css?v=18">
 </head>
 <body class="forside">
 

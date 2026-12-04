@@ -96,7 +96,7 @@ if ($shared !== null) {
 <?php endif; ?>
     <script src="/assets/tema.js?v=3"></script>
     <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
-    <link rel="stylesheet" href="/assets/style.css?v=43">
+    <link rel="stylesheet" href="/assets/style.css?v=44">
     <link rel="stylesheet" href="/assets/statistik.css?v=8">
 </head>
 <body>

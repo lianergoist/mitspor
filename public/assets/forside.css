@@ -617,3 +617,18 @@ html[data-tema="moerk"] .forside-main--intro .forside-knapper .btn-primary { bac
         grid-template-columns: 1fr 1fr;
     }
 }
+
+/* ---------- Den personlige forside, lettere (december 2026) ----------
+   Valgene beholder deres plads og størrelse; kun udtrykket er lettere:
+   ingen skygge, ikonet i en rund vandblå cirkel som på introsiden. */
+.hjem-kort {
+    box-shadow: none;
+    border-radius: 14px;
+}
+.hjem-ikon {
+    border-radius: 50%;
+    background: var(--ms-vand);
+    color: var(--ms-fjord-lys);
+}
+html[data-tema="moerk"] .hjem-ikon { color: var(--ms-vand-moerk); }
+.hjem-titel { font-weight: 650; }

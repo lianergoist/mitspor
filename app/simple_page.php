@@ -18,7 +18,7 @@ function simple_page_start(string $title): void
     <meta name="robots" content="noindex, nofollow">
     <title><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?> – MitSpor</title>
     <script src="/assets/tema.js?v=3"></script>
-    <link rel="stylesheet" href="/assets/style.css?v=43">
+    <link rel="stylesheet" href="/assets/style.css?v=44">
 </head>
 <body>
 

@@ -209,7 +209,7 @@ function vejledning_start(string $slug, string $titel, string $beskrivelse): voi
     <meta name="twitter:card" content="summary_large_image">
     <script type="application/ld+json"><?= json_encode($jsonLd, $jsonFlag) ?></script>
     <script src="/assets/tema.js?v=3"></script>
-    <link rel="stylesheet" href="/assets/style.css?v=43">
+    <link rel="stylesheet" href="/assets/style.css?v=44">
     <link rel="stylesheet" href="/assets/vejledning.css?v=7">
 </head>
 <body>

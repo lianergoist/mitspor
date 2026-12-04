@@ -56,7 +56,7 @@ $backJson = json_encode($back, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSO
     <meta name="robots" content="noindex">
     <title>Henter filen – MitSpor</title>
     <script src="/assets/tema.js?v=3"></script>
-    <link rel="stylesheet" href="/assets/style.css?v=43">
+    <link rel="stylesheet" href="/assets/style.css?v=44">
 </head>
 <body>
     <main class="container" style="text-align: center; padding-top: 48px;">
