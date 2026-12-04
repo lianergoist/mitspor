@@ -67,7 +67,7 @@ $h = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 
     <script src="/assets/tema.js?v=3"></script>
     <link rel="stylesheet" href="/assets/style.css?v=43">
-    <link rel="stylesheet" href="/assets/forside.css?v=16">
+    <link rel="stylesheet" href="/assets/forside.css?v=17">
 </head>
 <body class="forside">
 
@@ -126,33 +126,43 @@ $h = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 </main>
 
 <?php else: ?>
-<main class="forside-main">
-    <?php if (isset($_GET['deleted'])): ?>
-    <p class="forside-besked" role="status">Din konto er blevet slettet.</p>
-    <?php endif; ?>
-
-    <section class="forside-hero">
-        <?php if (!is_app_webview()): // i appen giver det ingen mening at henvise til appen ?>
-        <div class="forside-apps">
-            <span class="forside-apps-tekst">Hent appen</span>
-            <a href="https://apps.apple.com/dk/app/mitspor/id6821337231"><img src="/grafik/app-store-da.svg" width="120" height="40" alt="Hent i App Store"></a>
-            <a href="https://play.google.com/store/apps/details?id=dk.mitspor.app"><img src="/grafik/google-play-da.png" width="135" height="40" alt="Hent i Google Play"></a>
-        </div>
+<?php /* Introsiden: et mørkt bånd i MitSpors farver med en rute tegnet hen over (som i logoet og delingsbilledet). */ ?>
+<div class="forside-baand">
+    <svg class="forside-rute" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+        <path class="forside-rute-linje" pathLength="1" d="M70 470 C260 500 380 430 470 380 C590 312 640 420 770 360 C900 300 860 170 980 150 C1060 136 1100 110 1130 70"/>
+        <circle class="forside-rute-start" cx="70" cy="470" r="13"/>
+        <g class="forside-rute-maal" transform="translate(1130 70)"><path d="M0 0 C-9 -15 -25 -28 -25 -44 A25 25 0 1 1 25 -44 C25 -28 9 -15 0 0Z"/><circle cx="0" cy="-44" r="9"/></g>
+    </svg>
+    <div class="forside-baand-indhold">
+        <?php if (isset($_GET['deleted'])): ?>
+        <p class="forside-besked" role="status">Din konto er blevet slettet.</p>
         <?php endif; ?>
-        <h1>Del dine ruter og spor, til vands og til lands</h1>
-        <p class="forside-lead">Upload dine GPX-spor, tegn nye ruter på kortet, og del dem med andre.<br>MitSpor er gratis og uden reklamer. Og du bestemmer 100%.</p>
-        <div class="forside-knapper">
-            <button type="button" class="btn btn-primary" data-aabn="register">Opret gratis konto</button>
-            <button type="button" class="btn" data-aabn="login">Log ind</button>
-        </div>
-    </section>
 
-    <?php if (!$showVideo && is_file(__DIR__ . '/grafik/sup-rute1-web.jpg')): ?>
-    <figure class="forside-billede">
-        <img src="/grafik/sup-rute1-web.jpg?v=<?= (int) filemtime(__DIR__ . '/grafik/sup-rute1-web.jpg') ?>" width="1920" height="1060" alt="En SUP-tur på Peene vist på kortet i MitSpor med afstand, tid og hastighed" decoding="async">
-    </figure>
-    <?php endif; ?>
+        <section class="forside-hero">
+            <?php if (!is_app_webview()): // i appen giver det ingen mening at henvise til appen ?>
+            <div class="forside-apps">
+                <span class="forside-apps-tekst">Hent appen</span>
+                <a href="https://apps.apple.com/dk/app/mitspor/id6821337231"><img src="/grafik/app-store-da.svg" width="120" height="40" alt="Hent i App Store"></a>
+                <a href="https://play.google.com/store/apps/details?id=dk.mitspor.app"><img src="/grafik/google-play-da.png" width="135" height="40" alt="Hent i Google Play"></a>
+            </div>
+            <?php endif; ?>
+            <h1>Del dine ruter og spor, til vands og til lands</h1>
+            <p class="forside-lead">Upload dine GPX-spor, tegn nye ruter på kortet, og del dem med andre. MitSpor er gratis og uden reklamer. Og du bestemmer 100%.</p>
+            <div class="forside-knapper">
+                <button type="button" class="btn btn-primary" data-aabn="register">Opret gratis konto</button>
+                <button type="button" class="btn" data-aabn="login">Log ind</button>
+            </div>
+        </section>
 
+        <?php if (!$showVideo && is_file(__DIR__ . '/grafik/sup-rute1-web.jpg')): ?>
+        <figure class="forside-billede">
+            <img src="/grafik/sup-rute1-web.jpg?v=<?= (int) filemtime(__DIR__ . '/grafik/sup-rute1-web.jpg') ?>" width="1920" height="1060" alt="En SUP-tur på Peene vist på kortet i MitSpor med afstand, tid og hastighed" decoding="async">
+        </figure>
+        <?php endif; ?>
+    </div>
+</div>
+
+<main class="forside-main forside-main--intro">
     <?php if ($showVideo): ?>
     <section class="forside-video" aria-labelledby="forside-video-titel">
         <h2 id="forside-video-titel">Se, hvordan det virker <span class="forside-varighed">(1 min)</span></h2>
