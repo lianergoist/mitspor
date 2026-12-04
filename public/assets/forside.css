@@ -53,6 +53,34 @@ body.forside {
 .forside-hero {
     padding: 8px 0 20px;
 }
+/* Links til appen i App Store og Google Play, øverst på introsiden.
+   Vises ikke i appens WebView (index.php). */
+.forside-apps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    margin: 0 0 18px;
+}
+.forside-apps-tekst {
+    font-size: .95rem;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+.forside-apps a {
+    display: block;
+    border-radius: 7px;
+}
+.forside-apps img {
+    display: block;
+    width: auto;
+    height: 40px;
+}
+/* Smal telefon: teksten på sin egen linje, så de to mærker står side om side */
+@media (max-width: 420px) {
+    .forside-apps-tekst { flex-basis: 100%; }
+}
+
 .forside-lead {
     margin: 0 0 18px;
     font-size: 1.05rem;
@@ -267,6 +295,13 @@ body.forside {
     font-size: 14px;
 }
 .forside-fod a {
+    color: var(--text-muted);
+}
+.forside-varemaerker {
+    flex-basis: 100%;
+    margin: 4px 0 0;
+    text-align: center;
+    font-size: .75rem;
     color: var(--text-muted);
 }
 

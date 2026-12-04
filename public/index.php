@@ -67,7 +67,7 @@ $h = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 
     <script src="/assets/tema.js?v=3"></script>
     <link rel="stylesheet" href="/assets/style.css?v=43">
-    <link rel="stylesheet" href="/assets/forside.css?v=15">
+    <link rel="stylesheet" href="/assets/forside.css?v=16">
 </head>
 <body class="forside">
 
@@ -132,6 +132,13 @@ $h = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
     <?php endif; ?>
 
     <section class="forside-hero">
+        <?php if (!is_app_webview()): // i appen giver det ingen mening at henvise til appen ?>
+        <div class="forside-apps">
+            <span class="forside-apps-tekst">Hent appen</span>
+            <a href="https://apps.apple.com/dk/app/mitspor/id6821337231"><img src="/grafik/app-store-da.svg" width="120" height="40" alt="Hent i App Store"></a>
+            <a href="https://play.google.com/store/apps/details?id=dk.mitspor.app"><img src="/grafik/google-play-da.png" width="135" height="40" alt="Hent i Google Play"></a>
+        </div>
+        <?php endif; ?>
         <h1>Del dine ruter og spor, til vands og til lands</h1>
         <p class="forside-lead">Upload dine GPX-spor, tegn nye ruter på kortet, og del dem med andre.<br>MitSpor er gratis og uden reklamer. Og du bestemmer 100%.</p>
         <div class="forside-knapper">
@@ -215,6 +222,9 @@ $h = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
     <a href="/vejledning/">Vejledning</a>
     <a href="/privatlivspolitik.php">Privatlivspolitik</a>
     <a href="mailto:info@mitspor.dk">info@mitspor.dk</a>
+    <?php if (!$loggedIn && !is_app_webview()): ?>
+    <p class="forside-varemaerker">Apple og App Store er varemærker tilhørende Apple Inc. Google Play og Google Play-logoet er varemærker tilhørende Google LLC.</p>
+    <?php endif; ?>
 </footer>
 
 <?php if (!$loggedIn) { render_auth_dialogs(); } ?>
