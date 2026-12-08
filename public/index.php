@@ -67,7 +67,7 @@ $h = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 
     <script src="/assets/tema.js?v=3"></script>
     <link rel="stylesheet" href="/assets/style.css?v=44">
-    <link rel="stylesheet" href="/assets/forside.css?v=20">
+    <link rel="stylesheet" href="/assets/forside.css?v=21">
 </head>
 <body class="forside">
 
@@ -215,7 +215,7 @@ $h = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
                 <a href="https://apps.apple.com/dk/app/mitspor/id6821337231"><img src="/grafik/app-store-da.svg" width="120" height="40" alt="Hent i App Store"></a>
                 <a href="https://play.google.com/store/apps/details?id=dk.mitspor.app"><img src="/grafik/google-play-da.png" width="135" height="40" alt="Hent i Google Play"></a>
             </div>
-            <p class="forside-app-note">Gratis til iPhone, iPad og Android.</p>
+            <p class="forside-app-note">Gratis til iPhone, iPad og Android. Android-appen findes også som <a href="https://github.com/lianergoist/mitspor/releases/latest">APK-fil på GitHub</a>.</p>
         </div>
         <div class="forside-app-billeder">
             <img src="/grafik/app-2-optag.jpg" width="480" height="960" alt="Appen under en optagelse med tid, afstand og puls og knapperne Indsæt waypoint, Pause og Stop og gem" decoding="async">
