@@ -46,7 +46,7 @@ rm -f "$UD" "$UD.sha256" "$UD_MAPPE/justeret.apk"
 
 "$BT/zipalign" -f -p 4 "$IND" "$UD_MAPPE/justeret.apk"
 "$BT/apksigner" sign --ks "$KEYSTORE" --ks-key-alias "$ALIAS" \
-    --ks-pass "file:$KODEORD" --key-pass "file:$KODEORD" \
+    --ks-pass "file:$KODEORD" \
     --out "$UD" "$UD_MAPPE/justeret.apk"
 rm -f "$UD_MAPPE/justeret.apk" "$UD.idsig"
 "$BT/apksigner" verify "$UD"
