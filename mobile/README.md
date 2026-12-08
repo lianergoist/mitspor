@@ -149,8 +149,25 @@ Kør `npm run sync` efter hver ændring i `www/` eller plugins, før der bygges.
 
 ## Bygning
 
-Både Android og iOS bygges i cloud (fx Codemagic), ikke på serveren.
+Udgaverne til App Store og Google Play bygges i Codemagic, ikke på serveren.
 Signeringsnøgler og certifikater må aldrig lægges i git.
+
+### GitHub-udgaven (Android)
+
+En APK til GitHub-releases bygges på serveren (Android SDK i `/opt/android-sdk`):
+
+```bash
+scripts/byg-github-apk.sh
+gh release create v1.5 android/app/build/outputs/github/MitSpor-1.5-github.apk* --title "MitSpor 1.5 til Android" --notes-file …
+```
+
+Den har samme kode og app-id som Play-udgaven, men er signeret med en egen
+nøgle (`/root/mitspor-arkiv/github-apk/`, uden for git; tag backup af den).
+Google signerer Play-udgaven med Googles nøgle, så de to kan ikke opdatere
+hinanden. For at skifte skal appen afinstalleres først, og så forsvinder
+login og ture, der ikke er uploadet. versionCode laves af versionsnavnet
+(1.5 → 10500), så en ny GitHub-udgave kan installeres oven på den forrige.
+Mistes nøglen, kan nye GitHub-udgaver ikke installeres oven på de gamle.
 
 ## App-ikon og opstartsskærm
 
