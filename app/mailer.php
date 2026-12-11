@@ -4,6 +4,15 @@ declare(strict_types=1);
 require_once __DIR__ . '/config.php';
 
 /**
+ * Koder en emnelinje efter RFC 2047, så æ, ø og å vises rigtigt i alle mailprogrammer.
+ * Rene ASCII-emner sendes uændret.
+ */
+function mail_subject(string $subject): string
+{
+    return mb_encode_mimeheader($subject, 'UTF-8', 'B', "\r\n");
+}
+
+/**
  * Sender en e-mail-verifikationsmail med et link, brugeren skal klikke på.
  *
  * @param string $toEmail       Modtagerens e-mailadresse
@@ -30,7 +39,7 @@ function send_verification_email(string $toEmail, string $rawToken): bool
 
     return mail(
         $toEmail,
-        $subject,
+        mail_subject($subject),
         $message,
         implode("\r\n", $headers),
         '-f' . MAIL_ENVELOPE_SENDER
@@ -60,7 +69,7 @@ function send_password_reset_email(string $toEmail, string $rawToken): bool
 
     return mail(
         $toEmail,
-        $subject,
+        mail_subject($subject),
         $message,
         implode("\r\n", $headers),
         '-f' . MAIL_ENVELOPE_SENDER
@@ -91,7 +100,7 @@ function send_email_change_confirmation(string $newEmail, string $rawToken): boo
 
     return mail(
         $newEmail,
-        $subject,
+        mail_subject($subject),
         $message,
         implode("\r\n", $headers),
         '-f' . MAIL_ENVELOPE_SENDER
@@ -120,7 +129,7 @@ function send_email_change_notice(string $oldEmail, string $newEmail): bool
 
     return mail(
         $oldEmail,
-        $subject,
+        mail_subject($subject),
         $message,
         implode("\r\n", $headers),
         '-f' . MAIL_ENVELOPE_SENDER
@@ -155,7 +164,7 @@ function send_inactivity_warning(string $toEmail, array $account, int $daysLeft,
 
     return mail(
         $toEmail,
-        $subject,
+        mail_subject($subject),
         $message,
         implode("\r\n", $headers),
         '-f' . MAIL_ENVELOPE_SENDER
