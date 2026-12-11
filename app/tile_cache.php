@@ -110,7 +110,7 @@ function tile_fetch_upstream_only(int $z, int $x, int $y): ?array
 
     // Tjek at upstream faktisk svarede 200 OK (ignore_errors ovenfor
     // gør at fx en 404 ellers bare ville give os fejlsidens indhold).
-    $statusLine = $http_response_header[0] ?? '';
+    $statusLine = (http_get_last_response_headers() ?? [])[0] ?? '';
     if (!str_contains($statusLine, '200')) {
         return null;
     }

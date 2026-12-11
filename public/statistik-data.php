@@ -90,7 +90,10 @@ if ($shared === null) {
     }
 }
 $allCategories = array_keys($categoryIds);
-sort($allCategories, SORT_LOCALE_STRING);
+// Samme rækkefølge som kategorierne har andre steder (databasens
+// Unicode-sortering), uden forskel på store og små bogstaver.
+// (SORT_LOCALE_STRING er forældet fra PHP 8.6.)
+(new Collator('root'))->sort($allCategories);
 
 $activities = $pdo->query('SELECT id, name_da FROM activity_types ORDER BY sort_order')->fetchAll();
 

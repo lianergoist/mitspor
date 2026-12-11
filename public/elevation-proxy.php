@@ -51,11 +51,9 @@ if ($response === false) {
 
 // Videresend Open Topo Datas egen statuskode, hvis vi kan aflæse den.
 $httpCode = 200;
-if (isset($http_response_header) && is_array($http_response_header)) {
-    foreach ($http_response_header as $header) {
-        if (preg_match('#^HTTP/\S+\s+(\d+)#', $header, $m)) {
-            $httpCode = (int) $m[1];
-        }
+foreach (http_get_last_response_headers() ?? [] as $header) {
+    if (preg_match('#^HTTP/\S+\s+(\d+)#', $header, $m)) {
+        $httpCode = (int) $m[1];
     }
 }
 http_response_code($httpCode);
