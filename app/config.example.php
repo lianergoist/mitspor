@@ -97,6 +97,22 @@ define('IMAGE_ALLOWED_MIME_TYPES', [
 // se image_generate_thumbnail() i app/image_storage.php.
 define('IMAGE_THUMBNAIL_MAX_DIMENSION', 320);
 
+// --- Adgangskontrol ved høj belastning (app/load_guard.php) ---
+// Nye besøgende på livesiden holdes tilbage (HTTP 503, siden prøver selv
+// igen), når CPU'en i LOAD_GUARD_HIGH_SECONDS har været over
+// LOAD_GUARD_HIGH_PERCENT. Der åbnes igen under LOAD_GUARD_LOW_PERCENT, dog
+// tidligst efter LOAD_GUARD_MIN_CLOSED_SECONDS.
+// Seere, der allerede ser med, afsendere og ejeren rammes ikke.
+// Udelades konstanterne, bruges værdierne herunder.
+define('LOAD_GUARD_ENABLED', true);
+define('LOAD_GUARD_HIGH_PERCENT', 85);
+define('LOAD_GUARD_LOW_PERCENT', 70);
+define('LOAD_GUARD_HIGH_SECONDS', 5);
+define('LOAD_GUARD_MIN_CLOSED_SECONDS', 15);
+define('LOAD_GUARD_SAMPLE_SECONDS', 2);
+define('LOAD_GUARD_RETRY_MIN_SECONDS', 10);
+define('LOAD_GUARD_RETRY_MAX_SECONDS', 30);
+
 // --- Kort-tile-cache ---
 // Egen cache af OpenStreetMap-tiles, så Leaflet beder om tiles fra
 // vores egen server i stedet for direkte fra OSM ved hvert kald.
