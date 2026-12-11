@@ -104,12 +104,13 @@ define('TILE_CACHE_DIR', '/var/www/rpix.dk/tracks/data/tile-cache');
 define('TILE_UPSTREAM_TEMPLATE', 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png');
 define('TILE_UPSTREAM_SUBDOMAINS', ['a', 'b', 'c']);
 define('TILE_CACHE_MAX_AGE_SECONDS', 30 * 24 * 3600); // 30 dage, før en tile hentes igen
-// Bruges kun af prune-tile-cache.php — en tile, der ikke er blevet
-// genhentet (dvs. reelt ikke efterspurgt) i så lang tid, slettes helt.
-// Sat markant højere end TILE_CACHE_MAX_AGE_SECONDS ovenfor, så en
-// tile, der stadig bliver brugt jævnligt (og dermed får frisk
-// filemtime ved hver genhentning), aldrig rammes ved en fejl.
-define('TILE_CACHE_PRUNE_AGE_SECONDS', 90 * 24 * 3600); // 90 dage
+// Bruges kun af prune-tile-cache.php: en tile, der ikke er hentet fra
+// OSM i så lang tid, slettes. Når Apache leverer cachede tiles direkte
+// (apache/fliser-fra-cache.conf), tjekkes alderen ikke ved levering, og
+// en tile hentes først igen, når den er slettet her. Grænsen er derfor
+// kun lidt højere end TILE_CACHE_MAX_AGE_SECONDS, så tiles højst bliver
+// ca. 5 uger gamle (oprydningen kører ugentligt).
+define('TILE_CACHE_PRUNE_AGE_SECONDS', 35 * 24 * 3600); // 35 dage
 define('TILE_MAX_ZOOM', 19);
 // OSM's brugspolitik kræver en User-Agent, der reelt identificerer
 // sitet — IKKE en browser-streng. Ret til jeres rigtige domæne/mail.
