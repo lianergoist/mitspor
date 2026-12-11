@@ -10,6 +10,7 @@ session_start();
 require_once __DIR__ . '/../app/db.php';
 require_once __DIR__ . '/../app/simple_page.php';
 require_once __DIR__ . '/../app/live_view.php';
+require_once __DIR__ . '/../app/load_guard.php';
 
 $pdo = get_db();
 $event = live_event_find($pdo, (string) ($_GET['id'] ?? ''));
@@ -23,6 +24,14 @@ if ($event === null || !live_can_view($event, $sessionUserId, $key)) {
 }
 
 $isOwner = $sessionUserId === (int) $event['user_id'];
+
+// Ved høj belastning holdes nye besøgende tilbage et øjeblik (app/load_guard.php).
+// Ejeren kommer altid ind. Seere, der allerede ser med, rammes ikke: de
+// opdaterer via live-data.php og indlæser ikke denne side igen.
+if (!$isOwner && load_guard_should_reject()) {
+    load_guard_reject_page();
+}
+
 $e = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 
 $plannedStart = $event['planned_start_at'] !== null
