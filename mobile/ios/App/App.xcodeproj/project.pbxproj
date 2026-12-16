@@ -307,11 +307,9 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.5;
+				MARKETING_VERSION = 1.5.1;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
-					"-weak_framework",
-					SwiftUICore,
 				);
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
 				PRODUCT_BUNDLE_IDENTIFIER = dk.mitspor.app;
@@ -334,11 +332,9 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.5;
+				MARKETING_VERSION = 1.5.1;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
-					"-weak_framework",
-					SwiftUICore,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = dk.mitspor.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
